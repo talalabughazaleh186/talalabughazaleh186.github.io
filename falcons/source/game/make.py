@@ -47,17 +47,21 @@ swap("  $('loadBar').style.width='100%'; bindUI();\n",
      "    mode:()=>GAME.state==='title'?'title':String(GAME.mode||''), asleep:()=>external };\n")
 swap("  requestAnimationFrame(t=>{ last=t; frame(t); });\n", "  requestAnimationFrame(t=>{ last=t; frame(t); }); if(window.__sleep) window.UBF.sleep();\n")
 
-# 7. automatic quality: when the picture is not smooth, first draw fewer pixels (down to 60 %), and only then give up shadows and effects.
-#    Measured on a laptop with built-in Intel graphics and a 4K screen: the pixels cost more than half of every frame.
+# 7. automatic quality, tuned on a laptop with built-in Intel graphics and a 4K screen. Measured there: the tiers hardly change the speed
+#    (the many triangles cost the same in all of them), the number of pixels does. So when the picture is not smooth, the game now first draws
+#    fewer pixels (down to 70 %), and it gives up shadows and effects only when it gets really slow. Loading the sky pictures does not count.
 swap("camMode:'chase'};", "camMode:'chase',autoRes:1,autoV:0};")
-swap("function saveCfg(){", "if(CFG.autoV!==2){ CFG.autoTier=''; CFG.autoRes=1; CFG.autoV=2; }      // the automatic quality works differently now, so it starts fresh once\nfunction saveCfg(){")
-swap("let pixelRatio=Math.min(dpr,Qp.pr)*CFG.scale;", "let RES=CFG.quality==='auto'&&CFG.autoRes>=.6&&CFG.autoRes<=1?CFG.autoRes:1;   // share of the pixels that automatic quality draws\nlet pixelRatio=Math.min(dpr,Qp.pr)*CFG.scale*RES;")
+swap("function saveCfg(){", "if(CFG.autoV!==3){ CFG.autoTier=''; CFG.autoRes=1; CFG.autoV=3; }      // the automatic quality works differently now, so it starts fresh once\nfunction saveCfg(){")
+swap("let pixelRatio=Math.min(dpr,Qp.pr)*CFG.scale;", "let RES=CFG.quality==='auto'&&CFG.autoRes>=.7&&CFG.autoRes<=1?CFG.autoRes:1;   // share of the pixels that automatic quality draws\nlet pixelRatio=Math.min(dpr,Qp.pr)*CFG.scale*RES;")
 swap("function applyQuality(){ pixelRatio=Math.min(dpr,Qp.pr)*CFG.scale; renderer.setPixelRatio(pixelRatio);", "function applyQuality(){ pixelRatio=Math.min(dpr,Qp.pr)*CFG.scale*(CFG.quality==='auto'?RES:1); renderer.setPixelRatio(pixelRatio);")
+swap("min={mini:18,lite:22,medium:27,high:33}[qName]||0;", "min={mini:14,lite:16,medium:27,high:33}[qName]||0;")
 swap("  if(i>0&&fps<min) setTier(TIERS[Math.max(0,i-(fps<min*.5&&i>1?2:1))]);",
-     "  if(fps<38&&RES>.6){ setRes(Math.max(.6,RES-(fps<30?.2:.1))); return; }      // not smooth: fewer pixels first\n"
-     "  if(fps>52&&RES<1){ setRes(Math.min(1,RES+.1)); return; }\n"
+     "  if(fps<33&&RES>.7){ setRes(Math.max(.7,RES-(fps<24?.2:.1))); return; }      // not smooth: fewer pixels first\n"
+     "  if(fps>50&&RES<1){ setRes(Math.min(1,RES+.1)); return; }\n"
      "  if(i>0&&fps<min) setTier(TIERS[Math.max(0,i-(fps<min*.5&&i>1?2:1))]);")
 swap("function setTier(q,trial){", "function setRes(r){ RES=Math.round(r*10)/10; CFG.autoRes=RES; saveCfg(); pixelRatio=Math.min(dpr,Qp.pr)*CFG.scale*RES; renderer.setPixelRatio(pixelRatio); lastSize=''; resize(); autoQ.warm=2.5; autoQ.n=0; autoQ.t=0; autoQ.fast=0; }\nfunction setTier(q,trial){")
+swap("fetch(SKYDEF[name].f).then(r=>r.ok?r.text():null).then(t=>{ if(!t) return; ", "fetch(SKYDEF[name].f).then(r=>r.ok?r.text():null).then(t=>{ if(!t) return; autoQ.warm=Math.min(autoQ.warm,-2); autoQ.n=0; autoQ.t=0; ")
+swap("$('loading').hidden=true; toTitle(); loadSkies(); loadPhotoTextures();", "$('loading').hidden=true; toTitle(); loadSkies(); loadPhotoTextures(); autoQ.warm=-5; autoQ.n=0; autoQ.t=0;")
 
 # 6. the 3D library comes from our own folder, so the game does not need another website to start
 swap('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>', '<script src="three.min.js"></script>')
