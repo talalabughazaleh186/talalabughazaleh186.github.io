@@ -3,6 +3,8 @@
   "name": "falcons-ask",
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
   "rules": [{ "type": "Text", "globs": ["**/*.txt"], "fallthrough": true }],
   "durable_objects": { "bindings": [{ "name": "GATE", "class_name": "Gate" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Gate"] }],
