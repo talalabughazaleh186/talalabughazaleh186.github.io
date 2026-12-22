@@ -1,0 +1,58 @@
+# Makes static/drive/index.html (the Campus Drive game inside the car page) from the game as it was published (game/v18).
+# Every change is listed here, so it can be done again on a newer copy of the game.  python3 game/make.py
+import os, re, shutil, sys
+here = os.path.dirname(os.path.abspath(__file__)); src = os.path.join(here, 'v18'); out = os.path.join(here, '..', 'static', 'drive')
+s = open(os.path.join(src, 'index.html'), encoding='utf-8').read()
+
+def swap(a, b, n=1):
+    global s
+    if s.count(a) != n: sys.exit('not found %d time(s), but %d: %s' % (n, s.count(a), a[:90]))
+    s = s.replace(a, b)
+
+# 1. a normal page head (the copy from the artifact starts with the viewer's own wrapper), fonts from the car page instead of Google
+i = s.index('<style>\n/* A full-screen game')
+fonts = ''.join('@font-face{font-family:"%s";font-weight:%d;font-display:swap;src:url(../fonts/%s-latin-%d-normal.woff2) format("woff2")}\n' % (fam, w, slug, w)
+                for fam, slug, ws in (('Barlow', 'barlow', (400, 500, 600, 700)), ('Barlow Condensed', 'barlow-condensed', (600, 700, 800))) for w in ws)
+s = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
+     '<meta name="description" content="The UBFalcons self-driving race car on the University of Birmingham Dubai campus. Watch it drive itself, or drive it by remote.">\n'
+     '<title>UBFalcons Campus Drive</title>\n<link rel="icon" type="image/png" href="../img/icon.png">\n<style>\n' + fonts + '</style>\n') + s[i:]
+swap('</style>\n\n<div id="app">', '''/* inside the UBFalcons car page (the Drive area): the page itself shows the car, so the car sheet is left out here */
+html.embed [data-act="garage"]{display:none}
+@media (max-width:480px){ .tag{letter-spacing:.05em;font-size:12px} }
+.foot .in{display:none} html.embed .foot .in{display:inline} html.embed .foot .out{display:none}
+</style>
+</head>
+<body>
+<div id="app">''')
+swap('\n</body></html>', '\n</body>\n</html>\n')
+
+# 2. the note about the car shape, only inside the car page
+swap('<span><b>UBFalcons</b> Formula Student AI · University of Birmingham Dubai</span>',
+     '<span class="out"><b>UBFalcons</b> Formula Student AI · University of Birmingham Dubai</span><span class="in">The car in this game has an earlier shape. The newest frame is under <b>Look around</b>.</span>')
+
+# 3. know when the game runs inside the car page
+swap("'use strict';\nconst $=id=>document.getElementById(id);",
+     "'use strict';\nconst $=id=>document.getElementById(id);\n"
+     "const EMBED=(()=>{ try{ return window.self!==window.top; }catch(e){ return true; } })(); if(EMBED) document.documentElement.classList.add('embed');   // inside the UBFalcons car page")
+
+# 4. while the car drives itself, typing a question next to the game must not pause it
+swap("window.addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; if(GAME.state==='playing') pauseGame(); });",
+     "window.addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; if(GAME.state==='playing'&&!(EMBED&&isMission(GAME.mode))) pauseGame(); });")
+
+# 5. the car page puts the game to sleep when the visitor leaves the Drive area, and wakes it again
+swap("  $('loadBar').style.width='100%'; bindUI();\n",
+     "  $('loadBar').style.width='100%'; bindUI();\n"
+     "  window.UBF={ sleep(){ if(GAME.state==='playing') pauseGame(); external=true; try{ if(AUD.ctx&&AUD.ctx.state==='running') AUD.ctx.suspend(); }catch(e){} },\n"
+     "    wake(){ if(!external) return; external=false; try{ if(AUD.ctx&&AUD.ctx.state==='suspended') AUD.ctx.resume(); }catch(e){} },\n"
+     "    mode:()=>GAME.state==='title'?'title':String(GAME.mode||''), asleep:()=>external };\n")
+swap("  requestAnimationFrame(t=>{ last=t; frame(t); });\n", "  requestAnimationFrame(t=>{ last=t; frame(t); }); if(window.__sleep) window.UBF.sleep();\n")
+
+# 6. the 3D library comes from our own folder, so the game does not need another website to start
+swap('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>', '<script src="three.min.js"></script>')
+
+os.makedirs(os.path.join(out, 'tex'), exist_ok=True)
+shutil.copyfile(os.path.join(here, 'three.r128.min.js'), os.path.join(out, 'three.min.js'))
+open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(s)
+for f in os.listdir(os.path.join(src, 'tex')): shutil.copyfile(os.path.join(src, 'tex', f), os.path.join(out, 'tex', f))
+bad = re.findall(r'googleapis|claude:viewport|cdnjs', s)
+print('game written,', len(s), 'letters', 'LEFT OVER: %s' % bad if bad else '')

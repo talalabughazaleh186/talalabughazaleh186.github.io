@@ -61,10 +61,21 @@
 - The steps: 1. The camera finds the cones. 2. The computer works out where the car is. 3. It plans a path between the cones. 4. It tells the steering, the motor and the brakes what to do. 5. It stops safely.
 - Camera: a stereo camera (two lenses, ZED 2i in the plan) on the hoop, 0.96 m above the road, looking 15 degrees down. Computer: about the size of an NVIDIA Jetson AGX Orin, not picked yet.
 - A person can stop the car from far away with a remote. The emergency brake can stop it by itself.
-- Status lights: steady yellow means ready, flashing yellow means driving itself, flashing blue means emergency stop, steady blue means finished. Power light on top: green means motor power is off, flashing red means it is on.
+- Status lights: steady yellow means ready, flashing yellow means driving itself, flashing blue means emergency stop, steady blue means finished. Power light under the top of the hoop: green means motor power is off, flashing red means it is on.
 
 # RULES (Formula Student UK, self-driving car class 2027)
 - The design was checked against these: battery and motor voltage at most 60 volts, wheel travel at least 50 mm (here 60), gap under the car at least 30 mm (here 52), wheelbase at least 1,400 mm (here 1,530), width at least 1,200 mm (here 1,395), main structure at most 1,200 mm high (here 1,000) and behind the middle of the car, at least 5 mm between the brake parts and the wheel, a 2 mm steel chain guard at least 3 times as wide as the chain. No wings that push the car down.
 
 # WHAT THIS PAGE CAN DO
-- Look around: drag to turn, press a part to read about it. Drive: the car drives itself round a small cone track, with a bump and a remote stop. It is a simple computer model, not the real car software. Take apart: pull the car apart with a slider. Strength: see the ANSYS results in colour, with the bending shown much bigger than real. "Show me around" is a short tour. "All parts" is a list of every part.
+- Look around: drag to turn, press a part to read about it. Drive: opens the driving game (see the next part). Take apart: pull the car apart with a slider. Strength: see the ANSYS results in colour, with the bending shown much bigger than real. "Show me around" is a short tour. "All parts" is a list of every part.
+
+# THE DRIVING GAME (the Drive button)
+- Drive opens a game called Campus Drive. The car drives on the campus of the University of Birmingham Dubai and on the streets around it (Dubai International Academic City).
+- It is a game, made for fun and to show how a self-driving race car works. It is not the team's real driving software.
+- What you can do in it. Trackdrive: the car drives itself for 3 laps between cones, through the campus. You only press GO, and you can press the emergency stop. The first lap is slow because the car is still finding the cones. Acceleration: it drives itself 75 metres in a straight line. Brake test: it speeds up to 40 km/h and you press the emergency stop. Race the AI: you drive by remote against the car driving itself. Free roam: you drive by remote around the area.
+- Keys: G or Enter is GO. Space is the emergency stop. W A S D or the arrow keys drive the car by remote. C changes the camera. R puts the car back on the road. X is fast-forward. T changes the time of day. Esc pauses. F is full screen. On a phone there are buttons on the screen. Click the game first, so the keys work.
+- The game shows what the car's own camera sees, with a box round every cone it found, and the path it plans.
+- The roads and the building outlines in the game are real, from OpenStreetMap. The cone track and the lap through the building are made up for the game.
+- The car in the game has an earlier shape, with a red nose. The newest frame is the one under "Look around". Speeds and times in the game are game numbers, not test results of the real car.
+- The car has no reverse gear, because the rules do not allow one.
+- If the game is slow, open Settings in the game and pick a lower Quality.
