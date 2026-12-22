@@ -1,0 +1,46 @@
+// Quick answers from the car notes. Used when the AI is not switched on or cannot be reached.
+import { PARTS, ORDER } from './parts.js';
+const FAQ = [
+  [/\b(hi|hello|hey|salam|marhaba)\b/, 'Hi! Press a part of the car, or ask me something about it.'],
+  [/\bthank/, 'You are welcome.'],
+  [/team b|(which|what) frame|frame.*\b(using|use|pick|choose|chose|decid)/, 'According to the latest updates from the team, the car will use the Team B frame. That is the frame you see here.', 'rails'],
+  [/\bwho\b|\bteam\b|ubfalcons|falcons|university/, 'UBFalcons. It is the first Formula Student team at the University of Birmingham Dubai, with more than 50 students.'],
+  [/formula student|competition|silverstone|\brace\b.*\b(when|where)|\b(when|where)\b.*\brace\b|event/, 'Formula Student is a contest where student teams design, build and race their own small race car. Our event is in July 2027 at Silverstone, UK, in the class for cars that drive themselves.'],
+  [/\bbuilt\b|finished|ready|real car|exist|\bdone\b|when/, 'Not built yet. This is the design, draft 3. The plan is to freeze the design at the end of January 2027 and start building in February.'],
+  [/drive[s]? itself|self.?driv|autonom|driver|\bai\b|software|think|decide/, PARTS.computer.a + ' Nobody sits in it.', 'computer'],
+  [/cost|price|money|expensive|cheap|sponsor|\bbuy\b|sell/, 'I have no price info here. Please ask the UBFalcons team.'],
+  [/how long.*(battery|last|run|drive)|battery.*(last|life)|range/, PARTS.battery.a, 'battery'],
+  [/how fast|top speed|\bspeed\b|km\/?h|mph/, PARTS.motor.a, 'motor'],
+  [/draft|version|\bchanged?\b|before|older|\bfix/, 'In draft 2 the battery mounts failed a crash test (399, and the limit is 120). Draft 3 fixed it, now it is 107. The frame got 3.6 kg heavier.', 'battery_mount'],
+  [/ansys|fusion|two programs|simulation|software test/, 'The frame was checked with two programs, Fusion and ANSYS. Both say it passes. Checking twice makes the result easier to trust.'],
+  [/\b120\b|safety factor|mpa/, 'Welded steel can take about 180 MPa. We divide by 1.5 to be safe, so the limit is 120.'],
+  [/crash|\bsafe\b|strong|strength|stress|\bbreak|\btest|\bfea\b|limit|\bpass/, 'It passes every computer test. The highest number is 113 and the limit is 120. Press "Strength" at the bottom to see each test.'],
+  [/weigh|weight|heavy|\bkg\b|mass/, 'We design for 170 kg. The parts list adds up to about 154 kg. The frame alone is 29.8 kg.'],
+  [/how (big|long|wide|tall|high)|\bsize|dimension|wheelbase|length|width|height/, 'The frame is about 2 metres long. The wheels are 1,530 mm apart front to back and 1,220 mm side to side. The highest point is 1,000 mm.'],
+  [/steel|material|made (of|from)|metal/, 'The frame is made of steel tubes. The flat plates are aluminium.', 'rails'],
+  [/emergency|stop the car|remote|\bkill/, PARTS.radio.a, 'radio'],
+  [/volt/, 'The battery is 51.2 volts. The rules allow 60 volts at most.', 'battery'],
+  [/(take|lift|get|pull).*out|remove|swap|change the battery/, PARTS.removable.a, 'removable'],
+  [/front (or|and) rear|(front|rear|back|four|4) ?wheel drive/, PARTS.axle.a, 'axle'],
+  [/lights?\b|lamps?\b/, PARTS.status.a, 'status'],
+  [/bounc|\bbumps?\b|suspension/, PARTS.low_arm.a, 'damper'],
+  [/\bsteer|\bturn/, PARTS.rack.a, 'rack'],
+  [/slow down|brakes?\b/, PARTS.disc.a, 'disc'],
+  [/\bsees?\b|\beyes?\b|sensor|lidar|cones?\b/, PARTS.camera.a, 'camera'],
+  [/(what|which) (is|are|s) (this|it|that|the car)\b|about (this|the) car|tell me about|looking at/, 'It is a small electric race car that drives itself. Students at the University of Birmingham Dubai are designing it for Formula Student.']
+];
+const WORDS = [                                              // most exact names first
+  ['battery_mount', 'battery mount|battery bolt'], ['motor_mount', 'motor mount'], ['sus_mount', 'suspension mount|\\btabs?\\b'], ['battery_tray', 'battery tray|under the battery'], ['elec_plate', 'electronics plate'], ['motor_plate', 'motor plate'], ['controller', 'controller|inverter'], ['steer_motor', 'steering motor|actuator'], ['tie_rod', 'steering rod|tie rod'], ['hoop_diag', 'hoop diagonal'], ['hoop_brace', 'hoop brace'], ['hoop', 'hoop|roll bar'], ['floor_diag', 'floor diagonal'], ['top_diag', 'top diagonal'], ['side_diag', 'diagonal|triangle'], ['v_brace', 'v brace'], ['removable', 'blue tube|take.?out tube'], ['cross', 'cross tube'], ['front_ring', 'front ring|bulkhead'], ['rear_ring', 'back ring'], ['uprights', 'posts?\\b'], ['rear_plate', 'back plate'], ['jack', '\\bjack|\\blift\\b'],
+  ['axle_holder', 'axle holder'], ['drive_shaft', 'shaft'], ['axle', 'axle|spool'], ['guard', 'guard|cover'], ['sprocket', 'sprocket|\\bgears?\\b'], ['chain', 'chain'], ['cells', 'cells?\\b|lfp|lithium'], ['dcdc', 'low voltage|converter|dc.?dc'], ['cables', 'cable|wire'], ['tsal', 'power light|tsal|green light'], ['radio', 'radio|antenna'], ['camera', 'camera'], ['computer', 'computer|brain|jetson'],
+  ['pushrod', 'push ?rod'], ['rocker', 'rocker|bell ?crank'], ['damper', 'damper|shock'], ['spring', 'springs?\\b|coil'], ['toe_link', 'toe link|back wheel link'], ['up_arm', 'upper arm|upper wishbone'], ['low_arm', 'wishbone|\\barms?\\b'], ['caliper', 'caliper|clamp'], ['disc', '\\bdis[ck]s?\\b|rotor'], ['brakes', 'brake pump|\\bebs\\b'], ['upright', 'wheel carrier|upright'], ['hub', '\\bhubs?\\b'], ['tyre', 'tyres?\\b|tires?\\b|rubber'], ['rim', '\\brims?\\b|wheels?\\b'], ['rack', '\\brack'], ['battery', 'batter'], ['motor', 'motor|engine'], ['rails', 'rails?\\b|frame|chassis|tubes?\\b']
+].map(([id, w]) => [id, new RegExp(w)]);
+const flat = s => s.toLowerCase().replace(/[^a-z0-9/ ]/g, ' ').replace(/\s+/g, ' ').trim();
+export function quick(q, part) {
+  const s = flat(q), known = ORDER.find(id => flat(PARTS[id].ask) === s); if (known) return { t: PARTS[known].a, show: known };
+  const say = id => ({ t: `${PARTS[id].is} ${PARTS[id].does}`, show: id }), hit = (WORDS.find(([, re]) => re.test(s)) || [])[0], what = /^(what|where|which|show|explain|tell)\b|what (is|are|does|do)\b/.test(s);
+  if (/\b(this|that) (part|thing|one)\b/.test(s)) return part ? say(part) : { t: 'Press a part first, then ask me about it.', none: true };
+  if (part && !hit && /\b(this|that|it)\b/.test(s) && s.split(' ').length < 7) return say(part);
+  if (hit && what && !/(last|long|fast|strong|safe|break|weigh|heavy|big|before|wrong|change|using|which frame|made|material)/.test(s)) return say(hit);
+  for (const [re, t, show] of FAQ) if (re.test(s)) return { t, show }; if (hit) return say(hit);
+  return { t: 'I do not have that in the car notes. Try asking about one part, like the battery, the frame or the camera.', none: true };
+}
