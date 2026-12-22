@@ -49,11 +49,12 @@ swap("  requestAnimationFrame(t=>{ last=t; frame(t); });\n", "  requestAnimation
 
 # 7. automatic quality: when the picture is not smooth, first draw fewer pixels (down to 60 %), and only then give up shadows and effects.
 #    Measured on a laptop with built-in Intel graphics and a 4K screen: the pixels cost more than half of every frame.
-swap("camMode:'chase'};", "camMode:'chase',autoRes:1};")
+swap("camMode:'chase'};", "camMode:'chase',autoRes:1,autoV:0};")
+swap("function saveCfg(){", "if(CFG.autoV!==2){ CFG.autoTier=''; CFG.autoRes=1; CFG.autoV=2; }      // the automatic quality works differently now, so it starts fresh once\nfunction saveCfg(){")
 swap("let pixelRatio=Math.min(dpr,Qp.pr)*CFG.scale;", "let RES=CFG.quality==='auto'&&CFG.autoRes>=.6&&CFG.autoRes<=1?CFG.autoRes:1;   // share of the pixels that automatic quality draws\nlet pixelRatio=Math.min(dpr,Qp.pr)*CFG.scale*RES;")
 swap("function applyQuality(){ pixelRatio=Math.min(dpr,Qp.pr)*CFG.scale; renderer.setPixelRatio(pixelRatio);", "function applyQuality(){ pixelRatio=Math.min(dpr,Qp.pr)*CFG.scale*(CFG.quality==='auto'?RES:1); renderer.setPixelRatio(pixelRatio);")
 swap("  if(i>0&&fps<min) setTier(TIERS[Math.max(0,i-(fps<min*.5&&i>1?2:1))]);",
-     "  if(fps<38&&RES>.6){ setRes(Math.max(.6,RES-.1)); return; }      // not smooth: fewer pixels first\n"
+     "  if(fps<38&&RES>.6){ setRes(Math.max(.6,RES-(fps<30?.2:.1))); return; }      // not smooth: fewer pixels first\n"
      "  if(fps>52&&RES<1){ setRes(Math.min(1,RES+.1)); return; }\n"
      "  if(i>0&&fps<min) setTier(TIERS[Math.max(0,i-(fps<min*.5&&i>1?2:1))]);")
 swap("function setTier(q,trial){", "function setRes(r){ RES=Math.round(r*10)/10; CFG.autoRes=RES; saveCfg(); pixelRatio=Math.min(dpr,Qp.pr)*CFG.scale*RES; renderer.setPixelRatio(pixelRatio); lastSize=''; resize(); autoQ.warm=2.5; autoQ.n=0; autoQ.t=0; autoQ.fast=0; }\nfunction setTier(q,trial){")
