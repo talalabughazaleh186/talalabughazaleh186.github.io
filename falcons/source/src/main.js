@@ -30,7 +30,7 @@ let stage, car, floor, glass, drive, strength, chat, flight = null, fade = null,
 function free() {                                               // the part of the picture that no panel covers
   const v = view.getBoundingClientRect(); let x0 = 0, x1 = v.width, y0 = $('#brand').getBoundingClientRect().bottom - v.top, y1 = $('#dock').getBoundingClientRect().top - v.top;
   for (const e of [card, list, tests]) if (!e.hidden) { const r = e.getBoundingClientRect(); if (r.width > v.width * 0.6) y1 = Math.min(y1, r.top - v.top); else x0 = Math.max(x0, r.right - v.left); }
-  if (S.mode === 'drive' && !phone()) { y0 *= 0.6; if (!eyes.hidden) x0 = Math.max(x0, (eyes.getBoundingClientRect().right - v.left) * 0.5); } const w = Math.max(160, x1 - x0), hh = Math.max(140, y1 - y0); return { cx: x0 + w / 2 - v.width / 2, cy: y0 + hh / 2 - v.height / 2, w, h: hh, H: v.height };
+  if (S.mode === 'drive' && !phone()) { y0 *= 0.6; if (!eyes.hidden) x0 = Math.max(x0, (eyes.getBoundingClientRect().right - v.left) * 0.5); } else if (S.mode === 'drive' && !eyes.hidden) y0 = eyes.getBoundingClientRect().bottom - v.top - 44; const w = Math.max(160, x1 - x0), hh = Math.max(140, y1 - y0); return { cx: x0 + w / 2 - v.width / 2, cy: y0 + hh / 2 - v.height / 2, w, h: hh, H: v.height };
 }
 function distFor(hw, hh) { const f = free(), t = Math.tan(stage.cam.fov * Math.PI / 360); return Math.max(hh / (t * f.h / f.H), hw / (t * f.w / f.H)); }
 function fly(to, dur = 1) {
@@ -46,7 +46,7 @@ function home(dur = 1, dir = HOME) {
   fly({ tgt: V3(0, lerp(0.36, 0.78, b), 0), dir: S.moved ? null : dir, dist: clamp(distFor(lerp(1.46, 2.15, b), lerp(0.8, 1.2, b)), 1.4, 13), again: () => home(0, dir) }, dur);
 }
 function boxOf(units) {
-  const b = new THREE.Box3(), t = new THREE.Box3(); car.root.updateMatrixWorld(true); for (const u of units) for (const m of u.meshes) { if (m.isInstancedMesh) { if (!m.boundingBox) m.computeBoundingBox(); t.copy(m.boundingBox); } else { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); t.copy(m.geometry.boundingBox); } b.union(t.applyMatrix4(m.matrixWorld)); } return b;
+  const b = new THREE.Box3(), t = new THREE.Box3(), way = S.boom !== S.boomTo; if (way) car.place(ease(S.boomTo)); car.root.updateMatrixWorld(true); for (const u of units) for (const m of u.meshes) { if (m.isInstancedMesh) { if (!m.boundingBox) m.computeBoundingBox(); t.copy(m.boundingBox); } else { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); t.copy(m.geometry.boundingBox); } b.union(t.applyMatrix4(m.matrixWorld)); } if (way) car.place(ease(S.boom)); return b;
 }
 function unitsOf(id, side) { const all = car.units.filter(u => u.part === id); if (!all.some(u => u.side)) return all; const s = side || (all.some(u => u.side === 'front right') ? 'front right' : 'rear right'); const one = all.filter(u => u.side === s); return one.length ? one : all; }
 function lookAt(id, side, nice, dur = 1) {
@@ -67,11 +67,11 @@ function stepFade(dt) { if (!fade) return false; const f = fade; f.t += dt; cons
 // ------------------------------------------------------------------ parts and the card
 function setHash(s) { try { history.replaceState(null, '', s ? '#' + s : location.pathname + location.search); } catch { } }
 function select(id, o = {}) {
-  if (!PARTS[id]) return; if (S.mode === 'strength') setMode('look', true); S.tour = -1; S.part = id; S.side = o.side || ''; hint.classList.add('off'); closeList(); drawCard(); setHash(id); if (S.mode === 'drive') { eyes.hidden = true; return; }
+  if (!PARTS[id]) return; if (S.mode === 'strength') setMode('look', true); S.tour = -1; S.part = id; S.side = o.side || ''; hint.classList.add('off'); closeList(); drawCard(); setHash(id); if (!ready) return; if (S.mode === 'drive') { eyes.hidden = true; return; }
   if (S.mode === 'look') seeThrough(u => u.part === id); else stage.mark([]); lookAt(id, S.side, o.nice !== false, o.dur ?? 1);
 }
 function closeCard(stay) {
-  if (card.hidden) return; const had = S.part || S.tour >= 0; S.part = null; S.tour = -1; card.hidden = true; sheet(); setHash(S.mode === 'look' ? '' : S.mode); if (S.mode === 'drive') { eyes.hidden = false; return; } if (had && !stay) { seeThrough(null); S.moved = true; home(0.9); }
+  if (card.hidden) return; const had = S.part || S.tour >= 0; S.part = null; S.tour = -1; card.hidden = true; sheet(); setHash(S.mode === 'look' ? '' : S.mode); if (!ready) return; if (S.mode === 'drive') { eyes.hidden = false; return; } if (had && !stay) { seeThrough(null); S.moved = true; home(0.9); }
 }
 function sheet() { view.classList.toggle('has-sheet', !(card.hidden && list.hidden && tests.hidden)); for (const m of ['look', 'drive', 'apart', 'strength']) view.classList.toggle('mode-' + m, S.mode === m); }
 function drawCard() {
@@ -92,10 +92,10 @@ function tour(i) {
 function openList() {
   const q = h('input', { type: 'search', placeholder: 'Find a part', 'aria-label': 'Find a part', autocomplete: 'off' }), body = h('div');
   const fill = () => { const s = q.value.trim().toLowerCase(); let n = 0; body.replaceChildren(...GROUPS.map(([g, name]) => { const ids = ORDER.filter(id => PARTS[id].g === g && (!s || (PARTS[id].n + ' ' + (PARTS[id].aka || '') + ' ' + name).toLowerCase().includes(s))); n += ids.length; return ids.length ? h('div', {}, h('h3', {}, name), h('ul', {}, ids.map(id => h('li', {}, h('button', { type: 'button', onclick: () => select(id), onmouseenter: () => setHot(id), onmouseleave: () => setHot(null) }, PARTS[id].n, PARTS[id].aka && h('small', {}, PARTS[id].aka)))))) : ''; })); if (!n) body.append(h('p', { class: 'none' }, 'No part with that name. Try "wheel" or "battery".')); };
-  q.oninput = fill; fill(); kids(list, h('div', { class: 'find' }, icon('find'), q, h('button', { type: 'button', class: 'x', style: 'margin:0', 'aria-label': 'Close the list', onclick: closeList }, icon('x'))), body, h('p', { class: 'end' }, 'UBFalcons, University of Birmingham Dubai. This is a design draft, not the final car.'));
-  if (!card.hidden) closeCard(true); if (S.mode === 'strength') tests.hidden = true; if (S.mode === 'drive') eyes.hidden = true; list.hidden = false; $('#bList').setAttribute('aria-expanded', 'true'); sheet(); if (!touch) q.focus(); if (S.mode === 'look' || S.mode === 'apart') { if (glass.on) seeThrough(null); S.moved = true; home(0.6); }
+  q.oninput = fill; fill(); kids(list, h('div', { class: 'find' }, icon('find'), q, h('button', { type: 'button', class: 'x', style: 'margin:0', 'aria-label': 'Close the list', onclick: closeList }, icon('x'))), ready && phone() && h('button', { type: 'button', class: 'way', onclick: () => tour(0) }, 'Show me around'), body, h('p', { class: 'end' }, 'UBFalcons, University of Birmingham Dubai. This is a design draft, not the final car.'));
+  if (!card.hidden) closeCard(true); if (S.mode === 'strength') tests.hidden = true; if (S.mode === 'drive') eyes.hidden = true; list.hidden = false; $('#bList').setAttribute('aria-expanded', 'true'); sheet(); if (!touch) q.focus(); if (ready && (S.mode === 'look' || S.mode === 'apart')) { if (glass.on) seeThrough(null); S.moved = true; home(0.6); }
 }
-function closeList() { if (list.hidden) return; list.hidden = true; $('#bList').setAttribute('aria-expanded', 'false'); if (S.mode === 'strength') tests.hidden = false; if (S.mode === 'drive' && card.hidden) eyes.hidden = false; setHot(null); sheet(); if (!S.part && S.tour < 0 && S.mode !== 'drive') { S.moved = true; home(0.6); } }
+function closeList() { if (list.hidden) return; list.hidden = true; $('#bList').setAttribute('aria-expanded', 'false'); if (S.mode === 'strength') tests.hidden = false; if (S.mode === 'drive' && card.hidden) eyes.hidden = false; sheet(); if (!ready) return; setHot(null); if (!S.part && S.tour < 0 && S.mode !== 'drive') { S.moved = true; home(0.6); } }
 
 // ------------------------------------------------------------------ modes
 const MODES = [['look', 'Look around'], ['drive', 'Drive'], ['apart', 'Take apart'], ['strength', 'Strength']];
@@ -151,7 +151,7 @@ function drawEyes() {
 const ray = new THREE.Raycaster(); let ptr = null, hot = null, down = null, hoverAt = 0;
 function hit(x, y) { const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), stage.cam); const ms = []; for (const u of car.units) if (u.state) for (const m of u.meshes) if (!m.userData.decal) ms.push(m); const hs = ray.intersectObjects(ms, false); if (!hs.length) return null; if (glass.on) { const s = hs.find(o => o.object.userData.u.state === 1); if (s && S.part) return s.object.userData.u; } return hs[0].object.userData.u; }
 function near(x, y) { let u = hit(x, y); if (u || !touch) return u; for (const r of [9, 17]) for (let i = 0; i < 8; i++) { u = hit(x + r * Math.cos(i * 0.785), y + r * Math.sin(i * 0.785)); if (u) return u; } return null; }
-function setHot(t) {                                            // outline: a pressed unit or a part name from the list
+function setHot(t) { if (!ready) return;                                            // outline: a pressed unit or a part name from the list
   const id = t && (typeof t === 'string' ? t : t.part); if ((hot && hot.id) === (id || null)) return; hot = id ? { id } : null; canvas.classList.toggle('hot', !!id); stage.mark(id ? car.units.filter(u => u.part === id).flatMap(u => u.meshes.filter(m => !m.userData.decal)) : []); tip.hidden = !(id && typeof t !== 'string'); if (id) tip.textContent = PARTS[id].n;
 }
 function stressAt(x, y) { const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), stage.cam); const o = ray.intersectObject(strength.mesh, false)[0]; return o ? strength.c.s[strength.own[o.face.a]] / 2 : null; }
@@ -182,15 +182,16 @@ function frame(now) {
 }
 async function start() {
   for (const [m, n] of MODES) $('#modes').append(h('button', { type: 'button', 'data-m': m, 'aria-pressed': String(m === 'look'), onclick: () => setMode(m) }, icon(m), h('span', {}, n)));
-  chat = new Chat({ log: $('#log'), form: $('#askForm'), input: $('#ask'), sugg: $('#sugg'), state: $('#aiState'), context: () => S.part || '', onPart: id => { if (innerWidth <= 980) closeChat(); if (ready) select(id); } });
+  chat = new Chat({ log: $('#log'), form: $('#askForm'), input: $('#ask'), sugg: $('#sugg'), state: $('#aiState'), context: () => S.part || '', onPart: id => { if (innerWidth <= 980) closeChat(); select(id); } });
   $('#bTheme').onclick = () => setDark(root.dataset.theme !== 'dark'); $('#bList').onclick = () => list.hidden ? openList() : closeList(); $('#bTour').onclick = () => tour(0); $('#bAsk').onclick = openChat; $('#bChatX').onclick = closeChat; addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (chatEl.classList.contains('open')) closeChat(); else if (!list.hidden) closeList(); else if (!card.hidden) closeCard(); });
-  hint.textContent = touch ? 'Drag to turn. Pinch to zoom. Press a part.' : 'Drag to turn. Scroll to zoom. Press a part to see what it does.'; const dark = root.dataset.theme === 'dark'; setDark(dark);
+  hint.textContent = touch ? 'Drag to turn. Press a part.' : 'Drag to turn. Scroll to zoom. Press a part to see what it does.'; const dark = root.dataset.theme === 'dark'; setDark(dark);
   await Promise.race([Promise.all(['800 20px "Barlow Condensed"', '600 20px "Barlow Condensed"', '400 16px "Barlow"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => { }); await new Promise(r => setTimeout(r, 30));
-  try { const q = new URLSearchParams(location.search); stage = new Stage(canvas, { low, dark, scale: +q.get('k') || 1, keep: q.has('keep'), samples: +q.get('n') || 0, light: small || low, ds: q.has('ds') ? q.get('ds') !== '0' : direct }); } catch (e) { console.error(e); $('#wait').replaceChildren(h('p', { style: 'max-width:22em;padding:0 20px;text-align:center;line-height:1.35' }, 'This browser cannot show the 3D car. You can still open the list of parts and ask questions.')); $('#wait').style.zIndex = 1; $('#dock').hidden = true; return; }
+  try { const q = new URLSearchParams(location.search); stage = new Stage(canvas, { low, dark, scale: +q.get('k') || 1, keep: q.has('keep'), samples: +q.get('n') || 0, light: small || low, ds: q.has('ds') ? q.get('ds') !== '0' : direct }); } catch (e) { console.error(e); $('#wait').replaceChildren(h('p', { style: 'max-width:22em;padding:0 20px;text-align:center;line-height:1.35' }, 'This browser cannot show the 3D car. You can still open the list of parts and ask questions.')); $('#wait').style.zIndex = 1; $('#dock').hidden = $('#bTour').hidden = canvas.hidden = true; return; }
   car = buildCar(DATA, makeTextures(), low); stage.scene.add(car.root); floor = buildFloor(DATA, dark); stage.scene.add(floor.group); glass = new Glass(car); glass.setDark(dark); stage.key.layers.enable(1); stage.amb.layers.enable(1); lamps(); pointers();
   new ResizeObserver(() => { stage.resize(); const f = S.frame; if (!S.moved && f && !flight) f(); else { const r = free(); stage.shift(r.cx, r.cy); } }).observe(view); stage.resize(); const at = location.hash.slice(1); ready = true; stage.cam.position.copy(HOME.clone().multiplyScalar(4)); stage.ctl.target.set(0, 0.36, 0); home(0); stepFlight(1);
   if (!at && !calm()) { S.boom = 0.8; S.boomFrom = 0.8; S.boomTo = 0; S.boomT = -0.35; S.boomD = 1.7; S.boomV = 1; setBoom(); const d = distFor(1.7, 0.95); stage.cam.position.copy(V3(0.4, 0.34, 0.86).normalize().multiplyScalar(d)).add(stage.ctl.target); home(2); }
   await stage.ready(); stage.live(); stage.poke(true); await new Promise(r => requestAnimationFrame(r)); requestAnimationFrame(t => { frame(t); $('#wait').classList.add('off'); setTimeout(() => $('#wait').remove(), 700); }); if (PARTS[at]) select(at, { dur: 0 }); else if (at === 'tour') tour(0); else if (MODES.some(m => m[0] === at) && at !== 'look') setMode(at);
+  canvas.addEventListener('webglcontextrestored', () => { stage.setTheme(stage.dark); stage.resize(); });
   addEventListener('hashchange', () => { const a = location.hash.slice(1); if (PARTS[a] && a !== S.part) select(a); });
   window.falcons = { S, stage, car, glass, hit, select, setMode, tour, chat, free, get drive() { return drive; }, get strength() { return strength; }, busy: () => !!(flight || fade || S.boomV), frame };
 }
