@@ -224,7 +224,7 @@ export function buildCar(data, tex, low = false) {
   // The single meshes stay for pointing, outlines and the glass look.
   const byMat = new Map(); for (const u of units) for (const m of u.meshes) if (!m.userData.decal && !m.isInstancedMesh) { if (!byMat.has(m.material)) byMat.set(m.material, []); byMat.get(m.material).push(m); }
   for (const [mat, list] of byMat) {
-    const b = new THREE.BatchedMesh(list.length, list.reduce((a, m) => a + m.geometry.attributes.position.count, 0), list.reduce((a, m) => a + m.geometry.index.count, 0), mat); b.perObjectFrustumCulled = b.sortObjects = b.frustumCulled = b.matrixAutoUpdate = false; b.castShadow = b.receiveShadow = true; b.layers.enable(1);
+    const b = new THREE.BatchedMesh(list.length, list.reduce((a, m) => a + m.geometry.attributes.position.count, 0), list.reduce((a, m) => a + m.geometry.index.count, 0), mat); b.perObjectFrustumCulled = b.sortObjects = b.frustumCulled = b.matrixAutoUpdate = false; b.castShadow = b.receiveShadow = true; b.layers.enable(1); b.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 3);
     for (const m of list) { m.userData.slot = [b, b.addInstance(b.addGeometry(m.geometry))]; m.visible = false; } root.add(b);
   }
   function show(u, s, glass) {                                  // 0 hidden, 1 solid, 2 glass

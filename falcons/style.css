@@ -37,6 +37,9 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 #gl.hot{cursor:pointer}#gl:active{cursor:grabbing}
 #wait{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--paper);z-index:9;transition:opacity .5s}
 #wait p{font:600 22px/1 var(--head);color:var(--mute)}
+#wait i{display:block;width:220px;height:3px;background:var(--red);transform-origin:0 50%;transform:scaleX(.06);animation:fill 5s cubic-bezier(.1,.6,.3,1) forwards}
+@keyframes fill{to{transform:scaleX(.94)}}
+#wait.off i{animation:none;transform:none}
 #wait.off{opacity:0;pointer-events:none}
 
 /* title and tools */
