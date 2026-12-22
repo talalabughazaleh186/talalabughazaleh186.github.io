@@ -39,6 +39,7 @@
 - Why two programs do not give the same number: they cut the frame into small pieces in different ways. If both say the same story, the result is easier to trust.
 - Honest note for experts: in the very sharp inside corners the ANSYS solid model shows single points up to 154, because the model has no rounded weld there. One to three millimetres away it is 70 to 91.
 - Buckling (thin tubes bending away): the lowest safety factor is 8.5. First natural frequency about 94 Hz.
+- In the "Strength" view the frame is coloured by how hard the steel is pushed. Blue means hardly at all. Then come green, yellow and orange. Red would be at the limit of 120. The black arrows show where the push comes from. The small ring marks the place with the highest number. The bending is drawn much bigger than it really is.
 - These are computer tests. The real frame still has to be built and tested.
 
 # WHEELS, SUSPENSION, STEERING, BRAKES
