@@ -7,7 +7,7 @@ export class Game {
   enter() {
     if (!this.frame) {
       const f = document.createElement('iframe'); f.title = 'Campus Drive, a driving game with the UBFalcons car'; f.allow = 'fullscreen; gamepad; autoplay';
-      f.addEventListener('load', () => { if (this.on) this.focus(); else this.sleep(); }); f.src = 'drive/' + (this.box.dataset.v ? '?v=' + this.box.dataset.v : '');      // the number changes with every new version of the game, so nobody gets an old copy this.box.append(f); this.frame = f;
+      f.addEventListener('load', () => { if (this.on) this.focus(); else this.sleep(); }); f.src = 'drive/' + (this.box.dataset.v ? '?v=' + this.box.dataset.v : ''); this.box.append(f); this.frame = f;      // the number in the address changes with every new version of the game, so nobody gets an old copy
     }
     this.on = true; this.box.hidden = false; try { const w = this.win; if (w) { w.__sleep = false; w.UBF?.wake(); } } catch { } this.focus();
   }
