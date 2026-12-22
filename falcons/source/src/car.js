@@ -218,7 +218,17 @@ export function buildCar(data, tex, low = false) {
     for (const [k, list] of Object.entries(u.geo)) { const m = new THREE.Mesh(join(list), M[k]); m.userData.u = u; m.castShadow = m.receiveShadow = true; u.meshes.push(m); u.group.add(m); }
     for (const [g, k] of u.extra || []) { if (!text[k]) continue; const m = new THREE.Mesh(g, text[k]); m.userData.u = u; m.userData.decal = true; m.receiveShadow = true; m.renderOrder = 2; u.meshes.push(m); u.group.add(m); }
     if (u.isChain) chain.mesh = chain.geo.map((g, i) => { const m = new THREE.InstancedMesh(g, i ? M.steel : M.black, chain.n / 2); m.userData.u = u; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; u.meshes.push(m); u.group.add(m); return m; });
-    u.group.matrixAutoUpdate = false; root.add(u.group); delete u.geo; delete u.extra;
+    u.group.matrixAutoUpdate = false; root.add(u.group); delete u.geo; delete u.extra; u.state = 1; u.was = new THREE.Matrix4(); for (const m of u.meshes) { m.matrixAutoUpdate = false; m.userData.mat = m.material; }
+  }
+  // one drawing step per paint instead of one per part, which is much faster on normal laptops and phones.
+  // The single meshes stay for pointing, outlines and the glass look.
+  const byMat = new Map(); for (const u of units) for (const m of u.meshes) if (!m.userData.decal && !m.isInstancedMesh) { if (!byMat.has(m.material)) byMat.set(m.material, []); byMat.get(m.material).push(m); }
+  for (const [mat, list] of byMat) {
+    const b = new THREE.BatchedMesh(list.length, list.reduce((a, m) => a + m.geometry.attributes.position.count, 0), list.reduce((a, m) => a + m.geometry.index.count, 0), mat); b.perObjectFrustumCulled = b.sortObjects = b.frustumCulled = b.matrixAutoUpdate = false; b.castShadow = b.receiveShadow = true; b.layers.enable(1);
+    for (const m of list) { m.userData.slot = [b, b.addInstance(b.addGeometry(m.geometry))]; m.visible = false; } root.add(b);
+  }
+  function show(u, s, glass) {                                  // 0 hidden, 1 solid, 2 glass
+    u.state = s; for (const m of u.meshes) { const q = m.userData.slot; if (q) { if (q[0].getVisibleAt(q[1]) !== (s === 1)) q[0].setVisibleAt(q[1], s === 1); m.visible = s === 2; m.castShadow = false; } else if (m.userData.decal) m.visible = s === 1; else { m.visible = s > 0; m.material = s === 2 ? glass(m.userData.mat) : m.userData.mat; m.castShadow = s === 1; } }
   }
   function setChain(s) {
     const p = new THREE.Vector3(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), m = new THREE.Matrix4(), X = new THREE.Vector3(), Z = D([0, 1, 0]), step = chain.L / chain.n;
@@ -246,7 +256,7 @@ export function buildCar(data, tex, low = false) {
   }
   function basisScale(d, k) { const x = d.x, y = d.y, z = d.z, f = k - 1; return new THREE.Matrix4().set(1 + f * x * x, f * x * y, f * x * z, 0, f * x * y, 1 + f * y * y, f * y * z, 0, f * x * z, f * y * z, 1 + f * z * z, 0, 0, 0, 0, 1); }
   let boom = 0;
-  function place(t = boom) { boom = t; for (const u of units) { const o = D(u.off).multiplyScalar(t / 1000); o.y += 0.3 * t; u.group.matrix.makeTranslation(o.x, o.y, o.z).multiply(u.K); u.group.matrixWorldNeedsUpdate = true; } }
+  function place(t = boom) { boom = t; for (const u of units) { const o = D(u.off).multiplyScalar(t / 1000); o.y += 0.3 * t; u.group.matrix.makeTranslation(o.x, o.y, o.z).multiply(u.K); if (u.was.equals(u.group.matrix)) continue; u.was.copy(u.group.matrix); u.group.matrixWorldNeedsUpdate = true; for (const m of u.meshes) if (m.userData.slot) m.userData.slot[0].setMatrixAt(m.userData.slot[1], u.group.matrix); } }
   pose(); place(0);
-  return { root, units, corners, mats: M, pose, place, state, chain };
+  return { root, units, corners, mats: M, pose, place, show, state, chain };
 }

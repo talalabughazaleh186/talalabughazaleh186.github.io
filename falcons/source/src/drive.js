@@ -27,17 +27,17 @@ export class Drive {
   constructor(stage, car) {
     this.stage = stage; this.car = car; this.T = makeTrack(); this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.group.visible = false; this.speed = 1; this.lap = 0; this.last = 0; stage.scene.add(this.group); this.build(); this.reset();
     const p = T([741, 0, 958]); this.eye = new THREE.PerspectiveCamera(62, 16 / 9, 0.05, 40); this.eye.position.copy(p).add(new THREE.Vector3(0.02, 0, 0)); this.eye.lookAt(p.x + Math.cos(0.2618), p.y - Math.sin(0.2618), 0); this.eye.layers.set(1); car.root.add(this.eye);
-    const seen = new Set(['front_ring', 'rails', 'cross', 'uprights', 'top_diag', 'tyre', 'up_arm']); for (const u of car.units) if (seen.has(u.part) && !/rear/.test(u.side)) for (const m of u.meshes) if (!m.userData.decal) m.layers.enable(1);
+    for (const u of car.units) if (u.part === 'tyre') for (const m of u.meshes) if (m.userData.decal) m.layers.enable(1);
   }
   build() {
     const g = this.group, t = this.T, n = t.n, both = m => { m.layers.enable(1); m.userData.noAO = true; g.add(m); return m; };
     // road with thin side lines
     const strip = (a, b, y) => { const p = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n, q = (k, o) => [t.x[k] - Math.sin(t.h[k]) * o, y, t.z[k] + Math.cos(t.h[k]) * o]; const A = q(i, a), B = q(i, b), C = q(j, a), D = q(j, b); p.push(...A, ...B, ...C, ...C, ...B, ...D); } const s = new THREE.BufferGeometry(); s.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); s.computeVertexNormals(); return s; };
     const flat = (geo, k) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: k, polygonOffsetUnits: k, toneMapped: false, side: THREE.DoubleSide })); return both(m); };
-    this.road = flat(strip(-HALF - 0.35, HALF + 0.35, -0.004), 4); this.edge = flat(mergeGeometries([strip(-HALF - 0.35, -HALF - 0.31, -0.003), strip(HALF + 0.31, HALF + 0.35, -0.003)]), 2);
+    this.road = flat(strip(-HALF - 0.35, HALF + 0.35, -0.009), 4); this.edge = flat(mergeGeometries([strip(-HALF - 0.35, -HALF - 0.31, -0.004), strip(HALF + 0.31, HALF + 0.35, -0.004)]), 2);
     { const sq = []; for (let i = 0; i < 2; i++) for (let j = 0; j < 10; j++) if ((i + j) % 2) sq.push(new THREE.PlaneGeometry(0.16, 0.33).rotateX(-Math.PI / 2).translate(-0.08 + i * 0.16, -0.002, -1.485 + j * 0.33 + t.z[0])); this.start = flat(mergeGeometries(sq), 1); }
     // faint 2 m grid on the floor, so you can see the speed
-    { const p = [], w = 0.006, y = -0.006, R = 60, st = 2; const q = (x0, z0, x1, z1) => p.push(x0, y, z0, x0, y, z1, x1, y, z0, x1, y, z0, x0, y, z1, x1, y, z1); for (let k = -R; k <= R; k += st) { q(k - w, -R, k + w, R); q(-R, k - w, R, k + w); } const s = new THREE.BufferGeometry(); s.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); this.grid = flat(s, 6); this.grid.material.transparent = true; this.grid.material.depthWrite = false; }
+    { const p = [], w = 0.006, y = -0.016, R = 60, st = 2; const q = (x0, z0, x1, z1) => p.push(x0, y, z0, x0, y, z1, x1, y, z0, x1, y, z0, x0, y, z1, x1, y, z1); for (let k = -R; k <= R; k += st) { q(k - w, -R, k + w, R); q(-R, k - w, R, k + w); } const s = new THREE.BufferGeometry(); s.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); this.grid = flat(s, 6); this.grid.material.transparent = true; this.grid.material.depthWrite = false; }
     // cones
     this.cones = []; const m4 = new THREE.Matrix4(), shade = [];
     for (const [k, o] of Object.entries(KIND)) { const list = t.cones.filter(c => c.c === k), im = new THREE.InstancedMesh(o.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }), list.length); list.forEach((c, i) => { const a = Math.sin(c.x * 7.3 + c.z * 3.1) * 0.6; im.setMatrixAt(i, m4.makeRotationY(a).setPosition(c.x, 0, c.z)); this.cones.push({ ...c, h: o.h, b: o.b, line: o.line }); shade.push([c.x, c.z, o.b]); }); im.frustumCulled = false; both(im); }
@@ -55,12 +55,13 @@ export class Drive {
   reset() {
     const p = this.T.at(-3.2); Object.assign(this, { x: p.x, z: p.z, yaw: p.h, s: this.T.L - 3.2, v: 0, steer: 0, acc: 0, roll: 0, spin: 0, b: [0, 0, 0], bd: [0, 0, 0], g0: [0, 0, 0, 0], state: 'ready', wait: 1.1, bump: null, lapT: 0, lap: 0, last: 0, t: 0, far: 0 }); this.bumpMesh.visible = false; this.place();
   }
-  enter() { this.reset(); this.group.visible = this.over.visible = true; const bg = this.stage.scene.background; this.stage.scene.fog = new THREE.Fog(bg, 13, 34); }
-  leave() { this.group.visible = this.over.visible = false; this.stage.scene.fog = null; this.car.root.position.set(0, 0, 0); this.car.root.rotation.set(0, 0, 0); this.car.pose({ rack: 0, dz: [0, 0, 0, 0] }); this.car.place(); }
+  enter() { this.reset(); this.group.visible = this.over.visible = true; const bg = this.stage.scene.background; this.stage.scene.fog = new THREE.Fog(bg, 13, 34); this.near(0.25); }
+  near(v) { this.stage.cam.near = v; this.stage.cam.updateProjectionMatrix(); }
+  leave() { this.group.visible = this.over.visible = false; this.stage.scene.fog = null; this.near(0.05); this.car.root.position.set(0, 0, 0); this.car.root.rotation.set(0, 0, 0); this.car.pose({ rack: 0, dz: [0, 0, 0, 0] }); this.car.place(); }
   stop() { if (this.state === 'drive' || this.state === 'ready') this.state = 'stop'; }
   go() { if (this.state === 'stop') { this.state = 'ready'; this.wait = 0.7; } }
   addBump() { const s = this.s + Math.max(3.2, 1.4 + this.v * 0.75), p = this.T.at(s); this.bump = { s: ((s % this.T.L) + this.T.L) % this.T.L }; this.bumpMesh.position.set(p.x, -0.002, p.z); this.bumpMesh.rotation.y = -p.h; this.bumpMesh.visible = true; if (this.state === 'stop') this.go(); }
-  near(s, x, z) { const t = this.T, n = t.n; let b = -1, bd = 1e9; const i0 = Math.floor(s / t.L * n); for (let k = -6; k < 14; k++) { const i = ((i0 + k) % n + n) % n, d = (t.x[i] - x) ** 2 + (t.z[i] - z) ** 2; if (d < bd) { bd = d; b = i; } } const f = (x - t.x[b]) * Math.cos(t.h[b]) + (z - t.z[b]) * Math.sin(t.h[b]); return ((t.s[b] + f) % t.L + t.L) % t.L; }
+  where(s, x, z) { const t = this.T, n = t.n; let b = -1, bd = 1e9; const i0 = Math.floor(s / t.L * n); for (let k = -6; k < 14; k++) { const i = ((i0 + k) % n + n) % n, d = (t.x[i] - x) ** 2 + (t.z[i] - z) ** 2; if (d < bd) { bd = d; b = i; } } const f = (x - t.x[b]) * Math.cos(t.h[b]) + (z - t.z[b]) * Math.sin(t.h[b]); return ((t.s[b] + f) % t.L + t.L) % t.L; }
   step(dt) {
     const T = this.T, sp = SPEEDS[this.speed]; this.t += dt;
     if (this.state === 'ready') { this.wait -= dt; if (this.wait <= 0) this.state = 'drive'; }
@@ -78,7 +79,7 @@ export class Drive {
       for (let i = 0; i < 4; i++) { const g = this.ground(X[i]), gd = (g - this.g0[i]) / h, d = g - (y + pi * X[i] + ro * Z[i]), dd = clamp(gd, -3, 3) - (yd + pd * X[i] + rd * Z[i]); this.g0[i] = g; let f = K * d + CD * dd; if (Math.abs(d) > 0.027) f += (d - Math.sign(d) * 0.027) * 9e4; F += f; mp += f * X[i]; mr += f * Z[i]; this.dz[i] = clamp(d, -0.03, 0.03); }
       this.bd = [yd + F / M * h, pd + mp / IP * h, rd + mr / IR * h]; this.b = [y + this.bd[0] * h, pi + this.bd[1] * h, ro + this.bd[2] * h];
     }
-    const s = this.near(this.s, this.x, this.z); if (s < this.s - T.L / 2) { if (this.lap > 0) this.last = this.lapT; this.lap++; this.lapT = 0; } this.s = s; this.lapT += dt; if (this.bump) { const d = this.s - this.bump.s; if (d > 7 && d < 20) { this.bump = null; this.bumpMesh.visible = false; } }
+    const s = this.where(this.s, this.x, this.z); if (s < this.s - T.L / 2) { if (this.lap > 0) this.last = this.lapT; this.lap++; this.lapT = 0; } this.s = s; this.lapT += dt; if (this.bump) { const d = this.s - this.bump.s; if (d > 7 && d < 20) { this.bump = null; this.bumpMesh.visible = false; } }
     this.place(); return true;
   }
   ground(x) { if (!this.bump) return 0; let d = this.s + x - this.bump.s; const L = this.T.L; if (d > L / 2) d -= L; if (d < -L / 2) d += L; const u = d / (BUMPL / 2); return Math.abs(u) < 1 ? BUMP * 0.5 * (1 + Math.cos(Math.PI * u)) : 0; }

@@ -99,7 +99,7 @@ function closeList() { if (list.hidden) return; list.hidden = true; $('#bList').
 const MODES = [['look', 'Look around'], ['drive', 'Drive'], ['apart', 'Take apart'], ['strength', 'Strength']];
 function setMode(m, quiet) {
   if (m === S.mode) { if (m === 'look') { closeCard(); S.moved = false; home(0.9); } return; }
-  const old = S.mode; S.mode = m; if (old === 'drive') { drive.leave(); stage.scale(S.full || 1); lamps(); eyes.hidden = true; stage.poke(true); under(); } if (old === 'strength') { strength.group.visible = false; tests.hidden = true; for (const u of car.units) u.group.visible = true; } if (!list.hidden && old !== m) { list.hidden = true; $('#bList').setAttribute('aria-expanded', 'false'); }
+  const old = S.mode; S.mode = m; if (old === 'drive') { drive.leave(); stage.scale(S.full || 1); lamps(); eyes.hidden = true; stage.poke(true); under(); } if (old === 'strength') { strength.group.visible = false; tests.hidden = true; if (!glass.on) glass.set(null); } if (!list.hidden && old !== m) { list.hidden = true; $('#bList').setAttribute('aria-expanded', 'false'); }
   if (!card.hidden) { S.part = null; S.tour = -1; card.hidden = true; } S.moved = false; setHot(null); for (const b of $('#modes').children) b.setAttribute('aria-pressed', b.dataset.m === m); tray.hidden = true; tray.className = 'block'; hint.classList.add('off');
   S.boomTo = m === 'apart' ? 0.85 : 0; if (m !== 'strength' && glass.on) seeThrough(null); if (S.boomTo !== S.boom) { S.boomFrom = S.boom; S.boomV = 1; S.boomT = 0; }
   if (m === 'drive') startDrive(); if (m === 'apart') apartTray(); if (m === 'strength') startStrength(); sheet(); setHash(m === 'look' ? '' : m); if (!quiet && m !== 'strength') home(1.1, m === 'apart' ? V3(0.72, 0.3, 0.72) : HOME);
@@ -109,7 +109,7 @@ function setBoom() { const b = S.boom; car.place(ease(b)); under(); stage.poke(t
 function stepBoom(dt) { if (!S.boomV) return false; S.boomT += dt; const k = calm() ? 1 : clamp(S.boomT / (S.boomD || 1.15), 0, 1); S.boom = lerp(S.boomFrom, S.boomTo, k * k * (3 - 2 * k)); if (k >= 1) { S.boom = S.boomTo; S.boomV = 0; S.boomD = 0; } if (S.range && S.mode === 'apart') S.range.value = S.boom * 100; setBoom(); return true; }
 
 function startStrength() {
-  strength = strength || new Strength(stage); strength.arrowMat.color.set(stage.dark ? 0xf0f2f4 : 0x1c1c1c); strength.group.visible = true; seeThrough(() => false, 0.62); for (const u of car.units) u.group.visible = !FRAME.has(u.part); pickTest(S.test, true);
+  strength = strength || new Strength(stage); strength.arrowMat.color.set(stage.dark ? 0xf0f2f4 : 0x1c1c1c); strength.group.visible = true; seeThrough(u => FRAME.has(u.part) ? -1 : 0, 0.62); pickTest(S.test, true);
   kids(tray, h('div', { class: 'scale', 'aria-label': 'Colours from no push to the limit' }, h('span', {}, 'Easy'), h('i', { style: 'background:' + rampCss() }), h('span', {}, 'Limit')), h('button', { type: 'button', onclick: () => { strength.show(S.test); stage.poke(true); } }, 'Push again')); tray.classList.add('slim'); tray.hidden = false;
 }
 function pickTest(id, first) {
@@ -147,7 +147,7 @@ function drawEyes() {
 
 // ------------------------------------------------------------------ pointing and pressing
 const ray = new THREE.Raycaster(); let ptr = null, hot = null, down = null, hoverAt = 0;
-function hit(x, y) { const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), stage.cam); const ms = []; for (const u of car.units) if (u.group.visible) for (const m of u.meshes) if (!m.userData.decal) ms.push(m); const hs = ray.intersectObjects(ms, false); if (!hs.length) return null; if (glass.on) { const s = hs.find(o => !o.object.userData.u.glass); if (s && S.part) return s.object.userData.u; } return hs[0].object.userData.u; }
+function hit(x, y) { const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), stage.cam); const ms = []; for (const u of car.units) if (u.state) for (const m of u.meshes) if (!m.userData.decal) ms.push(m); const hs = ray.intersectObjects(ms, false); if (!hs.length) return null; if (glass.on) { const s = hs.find(o => o.object.userData.u.state === 1); if (s && S.part) return s.object.userData.u; } return hs[0].object.userData.u; }
 function near(x, y) { let u = hit(x, y); if (u || !touch) return u; for (const r of [9, 17]) for (let i = 0; i < 8; i++) { u = hit(x + r * Math.cos(i * 0.785), y + r * Math.sin(i * 0.785)); if (u) return u; } return null; }
 function setHot(t) {                                            // outline: a pressed unit or a part name from the list
   const id = t && (typeof t === 'string' ? t : t.part); if ((hot && hot.id) === (id || null)) return; hot = id ? { id } : null; canvas.classList.toggle('hot', !!id); stage.mark(id ? car.units.filter(u => u.part === id).flatMap(u => u.meshes.filter(m => !m.userData.decal)) : []); tip.hidden = !(id && typeof t !== 'string'); if (id) tip.textContent = PARTS[id].n;
