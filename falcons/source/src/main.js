@@ -56,7 +56,7 @@ function lookAt(id, side, nice, dur = 1) {
 // ------------------------------------------------------------------ glass
 function seeThrough(keep, thin = 1) {
   const was = glass.on; glass.g.value = thin; if (!keep && !was) return; stage.poke(true);
-  if (keep) { stage.floorOn = false; glass.set(keep); fade = { from: was ? 0.35 : 1, to: 0, t: 0, d: 0.42 }; glass.k.value = fade.from; } else fade = { from: glass.k.value, to: 1, t: 0, d: 0.26, end: () => { glass.set(null); stage.floorOn = S.boom === 0 && S.mode !== 'drive'; stage.poke(true); } };
+  if (keep) { glass.set(keep); fade = { from: was ? 0.35 : 1, to: 0, t: 0, d: 0.42 }; glass.k.value = fade.from; } else fade = { from: glass.k.value, to: 1, t: 0, d: 0.26, end: () => { glass.set(null); stage.poke(true); } };
   if (calm()) fade.d = 0.001;
 }
 function under() { const g = glass.on ? 1 - glass.k.value : 0, b = Math.min(1, S.boom * 1.7), n = S.mode === 'drive'; stage.blob.material.uniforms.k.value = (stage.dark ? 1 : 0.8) * (n ? 1 : (1 - b) * (1 - 0.72 * g)); floor.fade(n ? 0 : (1 - b) * (1 - 0.62 * g)); }   // shade and drawing under the car
@@ -105,7 +105,7 @@ function setMode(m, quiet) {
   if (m === 'drive') startDrive(); if (m === 'apart') apartTray(); if (m === 'strength') startStrength(); sheet(); setHash(m === 'look' ? '' : m); if (!quiet && m !== 'strength') home(1.1, m === 'apart' ? V3(0.72, 0.3, 0.72) : HOME);
 }
 function apartTray() { const r = h('input', { type: 'range', min: 0, max: 100, value: 85, 'aria-label': 'How far apart' }); r.oninput = () => { S.boomV = 0; S.boom = S.boomTo = r.value / 100; setBoom(); }; S.range = r; kids(tray, h('div', { class: 'slide' }, h('span', {}, 'Together'), r, h('span', {}, 'Apart'))); tray.classList.add('slim'); tray.hidden = false; }
-function setBoom() { const b = S.boom; car.place(ease(b)); under(); stage.floorOn = b === 0 && !glass.on && S.mode !== 'drive'; stage.poke(true); }
+function setBoom() { const b = S.boom; car.place(ease(b)); under(); stage.poke(true); }
 function stepBoom(dt) { if (!S.boomV) return false; S.boomT += dt; const k = calm() ? 1 : clamp(S.boomT / (S.boomD || 1.15), 0, 1); S.boom = lerp(S.boomFrom, S.boomTo, k * k * (3 - 2 * k)); if (k >= 1) { S.boom = S.boomTo; S.boomV = 0; S.boomD = 0; } if (S.range && S.mode === 'apart') S.range.value = S.boom * 100; setBoom(); return true; }
 
 function startStrength() {
@@ -125,7 +125,7 @@ function pickTest(id, first) {
 }
 
 function startDrive() {
-  drive = drive || new Drive(stage, car); drive.setDark(stage.dark); drive.enter(); stage.floorOn = false; eyes.hidden = false; S.boomV = 0; if (S.boom) { S.boom = S.boomTo = 0; car.place(0); } under();
+  drive = drive || new Drive(stage, car); drive.setDark(stage.dark); drive.enter(); eyes.hidden = false; S.boomV = 0; if (S.boom) { S.boom = S.boomTo = 0; car.place(0); } under();
   const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Speed' }, ['Slow', 'Normal', 'Fast'].map((n, i) => h('button', { type: 'button', 'aria-pressed': String(i === drive.speed), onclick: e => { drive.speed = i; for (const b of seg.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); } }, n)));
   S.ui = { v: h('b', {}, '0'), lamp: h('i', { class: 'lamp w' }), is: h('span', {}, 'Getting ready'), stop: h('button', { type: 'button', class: 'stop', onclick: () => { drive.state === 'stop' ? drive.go() : drive.stop(); } }, 'Remote stop') };
   kids(tray, h('div', { class: 'kmh' }, S.ui.v, h('small', {}, 'km/h')), h('div', { class: 'is', role: 'status' }, S.ui.lamp, S.ui.is), seg, h('button', { type: 'button', onclick: () => drive.addBump() }, 'Bump'), S.ui.stop); tray.hidden = false;
@@ -170,14 +170,13 @@ function pointers() {
 function setDark(d) { root.dataset.theme = d ? 'dark' : 'light'; mem.set('look', d ? 'dark' : 'light'); $('meta[name=theme-color]').content = d ? '#17191c' : '#eef0f1'; const b = $('#bTheme'); b.replaceChildren(icon(d ? 'sun' : 'moon')); b.setAttribute('aria-label', d ? 'Switch to the light look' : 'Switch to the dark look'); if (!stage) return; stage.setTheme(d); floor.setDark(d); glass.setDark(d); drive?.setDark(d); if (strength) strength.arrowMat.color.set(d ? 0xf0f2f4 : 0x1c1c1c); if (stage.scene.fog) stage.scene.fog.color.copy(stage.bg); under(); stage.poke(true); }
 let back = null; function openChat() { if (innerWidth > 980) { return; } back = document.activeElement; chatEl.classList.add('open'); if (!touch) $('#ask').focus(); } function closeChat() { chatEl.classList.remove('open'); back?.focus?.(); }
 function frame(now) {
-  requestAnimationFrame(frame); const raw = (now - (frame.last || now)) / 1000, dt = Math.min(0.06, raw); frame.last = now; frame.i = (frame.i || 0) + 1;
+  requestAnimationFrame(frame); const mv0 = frame.mv, raw = (now - (frame.last || now)) / 1000, dt = Math.min(0.06, raw); frame.last = now; frame.i = (frame.i || 0) + 1;
   let mv = stepFlight(dt); mv = stepFade(dt) || mv; mv = stepBoom(dt) || mv; const dr = S.mode === 'drive'; if (dr) { const st = drive.state === 'stop' && drive.v === 0 && Math.abs(drive.bd[1]) < 2e-3 && Math.abs(drive.bd[0]) < 1e-3; if (!st) { drive.step(dt); mv = true; stage.shadowDirty = !low || frame.i % 2 === 0; } hud(dt); lamps(); if (st && frame.i % 10 === 0) stage.dirty = true; } if (S.mode === 'strength' && strength.step(dt)) { mv = true; stage.shadowDirty = true; }
   hover(now); const drew = stage.tick(mv); if (dr && drew) drawEyes();
-  // slow machine: first fewer extra passes for the resting picture, then a smaller picture while things move
-  if (raw > 0 && raw < 1.5 && document.visibilityState === 'visible' && frame.i > 20) {
-    if (stage.n > 0) { S.rest = (S.rest || 0.02) * 0.85 + raw * 0.15; if (S.rest > 0.16) stage.max = Math.min(stage.max, 14); else if (S.rest > 0.06) stage.max = Math.min(stage.max, 36); }
-    else if (mv) { S.busy = clamp(S.busy + (raw > 0.2 ? 6 : raw > 0.042 ? 1 : -0.6), 0, 40); if (S.busy > 28 && stage.k > 0.45) { S.busy = 0; stage.scale(Math.max(0.45, stage.k * 0.8)); } }
-  }
+  // keep it smooth: a smaller picture while things move, full size again when they rest
+  if (raw > 0 && raw < 1.5 && document.visibilityState === 'visible' && frame.i > 12 && stage.n === 0 && mv0) {
+    S.ms = (S.ms || 20) * 0.88 + Math.min(raw, 0.4) * 120; S.cnt = (S.cnt || 0) + 1; if (S.ms > 27 && S.cnt > 9) { S.cnt = 0; if (stage.mv > 0.5) stage.setMoving(Math.max(0.5, stage.mv * (S.ms > 45 ? 0.72 : 0.86))); else if (S.ms > 60 && stage.k > 0.5) stage.scale(Math.max(0.5, stage.k * 0.8)); } else if (S.ms < 17.4 && S.cnt > 90 && stage.mv < 1) { S.cnt = 0; stage.setMoving(Math.min(1, stage.mv * 1.12)); }
+  } frame.mv = stage.n === 0;
 }
 async function start() {
   for (const [m, n] of MODES) $('#modes').append(h('button', { type: 'button', 'data-m': m, 'aria-pressed': String(m === 'look'), onclick: () => setMode(m) }, icon(m), h('span', {}, n)));

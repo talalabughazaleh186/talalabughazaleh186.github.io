@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { shown } from './util.js';
+import SHADE from './data/shade.png';
 
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 
@@ -15,7 +16,7 @@ function studio(dark) {                                       // room that the p
 
 export class Stage {
   constructor(canvas, opt = {}) {
-    this.canvas = canvas; this.low = !!opt.low; this.dark = !!opt.dark; this.k = opt.scale || 1; this.floorOn = true; this.ao = true;
+    this.canvas = canvas; this.low = !!opt.low; this.dark = !!opt.dark; this.k = opt.scale || 1; this.ao = true; this.mv = this.low ? 0.8 : 0.85;
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep });
     r.toneMapping = THREE.NoToneMapping; r.toneMappingExposure = 1.0; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(27, 1, 0.05, 60);
@@ -30,7 +31,7 @@ export class Stage {
     this.mixQ = quad({ u: { a: { value: null }, b: { value: null }, k: { value: 1 } }, f: 'varying vec2 v;uniform sampler2D a;uniform sampler2D b;uniform float k;void main(){vec4 q=texture2D(b,v);if(any(isnan(q))||any(isinf(q)))q=vec4(0.,0.,0.,1.);gl_FragColor=k>.999?q:mix(texture2D(a,v),q,k);}' });
     this.outQ = quad({ tone: true, u: { c: { value: null }, o: { value: null }, k: { value: null }, s: { value: 0 }, px: { value: new THREE.Vector2() }, hc: { value: new THREE.Color(0x2484c6) }, hs: { value: 0 } }, f: 'varying vec2 v;uniform sampler2D c;uniform sampler2D o;uniform sampler2D k;uniform float s;uniform vec2 px;uniform vec3 hc;uniform float hs;void main(){vec4 t=texture2D(c,v);if(s>0.){vec2 q=texture2D(o,v).rg;float a=q.g>.0005?clamp(q.r/q.g,0.,1.):1.;t.rgb*=mix(1.,.12+.88*a,s);}gl_FragColor=vec4(t.rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\nif(hs>0.){float m=texture2D(k,v).r,e=0.;for(int i=0;i<12;i++){float a=float(i)*.5236;e=max(e,texture2D(k,v+vec2(cos(a),sin(a))*px).r);}gl_FragColor.rgb=mix(gl_FragColor.rgb,hc,clamp(e-m,0.,1.)*hs);gl_FragColor.rgb=mix(gl_FragColor.rgb,hc,m*.10*hs);}}' });
     this.ctl = new OrbitControls(this.cam, canvas); Object.assign(this.ctl, { enableDamping: true, dampingFactor: 0.09, minDistance: 0.3, maxDistance: 13, maxPolarAngle: Math.PI * 0.497, rotateSpeed: 0.75, zoomSpeed: 0.8, panSpeed: 0.7 }); this.ctl.addEventListener('change', () => { this.dirty = true; this.n = 0; });
-    this.max = opt.samples || (this.low ? 40 : 96); this.n = 0; this.wait = 0; this.dirty = true; this.shadowDirty = true; this.marks = []; this.maskDirty = false; this.off = [0, 0]; this.setTheme(this.dark); this.setupFloor(); this.resize();
+    this.max = opt.samples ? opt.samples * 2 : this.low ? 80 : 200; this.secs = opt.samples ? 1e9 : 8; this.n = 0; this.wait = 0; this.dirty = true; this.shadowDirty = true; this.marks = []; this.maskDirty = false; this.off = [0, 0]; this.setTheme(this.dark); this.setupFloor(); this.resize();
   }
   setTheme(dark) {
     this.dark = dark; const pm = new THREE.PMREMGenerator(this.r), old = this.scene.environment; this.scene.environment = pm.fromScene(studio(dark), 0.02).texture; if (old) old.dispose(); pm.dispose();
@@ -38,8 +39,9 @@ export class Stage {
   }
   resize() {
     const el = this.canvas.parentElement, w = Math.max(2, el.clientWidth), h = Math.max(2, el.clientHeight), dpr = Math.min(window.devicePixelRatio || 1, this.low ? 1.5 : 2, Math.sqrt((this.low ? 2.0e6 : 4.2e6) / (w * h))) * this.k; this.w = w; this.h = h; this.dpr = dpr; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.applyShift(0, 0);
-    for (const k of ['rl', 'rs', 'ra', 'rb', 'oa', 'ob', 'rm']) this[k]?.dispose(); const W = Math.round(w * dpr), H = Math.round(h * dpr), H16 = THREE.HalfFloatType, rt = (t, d, n = 0) => new THREE.WebGLRenderTarget(W, H, { type: t, depthBuffer: d, samples: n, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter }); this.rl = rt(H16, true, this.low && dpr > 1.2 ? 2 : 4); this.rs = rt(H16, true); this.ra = rt(H16, false); this.rb = rt(H16, false); this.oa = rt(H16, false); this.ob = rt(H16, false); this.rm = rt(THREE.UnsignedByteType, true, 4); this.outQ.m.uniforms.px.value.set(2.1 * dpr / W, 2.1 * dpr / H); this.maskDirty = true; this.poke();
+    for (const k of ['rs', 'ra', 'rb', 'oa', 'ob', 'rm']) this[k]?.dispose(); const W = Math.round(w * dpr), H = Math.round(h * dpr), H16 = THREE.HalfFloatType, rt = (t, d, n = 0) => new THREE.WebGLRenderTarget(W, H, { type: t, depthBuffer: d, samples: n, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter }); this.setMoving(this.mv, true); this.rs = rt(H16, true); this.ra = rt(H16, false); this.rb = rt(H16, false); this.oa = rt(H16, false); this.ob = rt(H16, false); this.rm = rt(THREE.UnsignedByteType, true, 4); this.outQ.m.uniforms.px.value.set(2.1 * dpr / W, 2.1 * dpr / H); this.maskDirty = true; this.poke();
   }
+  setMoving(k, force) { if (!force && Math.abs(k - this.mv) < 0.03) return; this.mv = k; this.rl?.dispose(); const W = Math.round(this.w * this.dpr * k), H = Math.round(this.h * this.dpr * k); this.rl = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: this.low && this.dpr > 1.2 ? 2 : 4, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter }); this.dirty = true; }   // size of the picture while things move
   scale(k) { this.k = k; this.resize(); }                     // smaller picture for slow machines
   poke(shadow) { this.dirty = true; this.n = 0; if (shadow) this.shadowDirty = true; }
   shift(x, y = 0) { this.off = [x, y]; this.applyShift(0, 0); this.poke(); }           // moves the picture so the car sits beside a panel
@@ -53,30 +55,27 @@ export class Stage {
   live() {                                                    // one normal frame
     const r = this.r; this.key.position.copy(this.keyPos); this.key.shadow.radius = 3; if (this.shadowDirty) { r.shadowMap.needsUpdate = true; this.shadowDirty = false; } this.applyShift(0, 0); r.setRenderTarget(this.rl); r.render(this.scene, this.cam); if (this.marks.length) this.maskDirty = true; this.out(this.rl, 0); this.dirty = false; this.reshow = false;
   }
-  aoPass(i, target, cam, floor = false) {                                    // light from a random side, count how often each spot is reached
-    const r = this.r, bg = this.scene.background, u = halton(i, 2) * 2 - 1, p = halton(i, 3) * Math.PI * 2, s = Math.sqrt(1 - u * u), y = u * 0.62 + 0.38; this.amb.position.set(Math.cos(p) * s * 5, 0.35 + y * 5, Math.sin(p) * s * 5); this.key.visible = false; this.amb.visible = true; const hid = []; this.scene.traverseVisible(o => { if (o.isMesh && (o.userData.noAO || (o.material.transparent && !o.userData.floor))) hid.push(o); }); if (!floor) hid.push(this.floor); hid.forEach(o => o.visible = false);
+  aoPass(i, target, cam) {                                    // light from a random side, count how often each spot is reached
+    const r = this.r, bg = this.scene.background, u = halton(i, 2) * 2 - 1, p = halton(i, 3) * Math.PI * 2, s = Math.sqrt(1 - u * u), y = u * 0.62 + 0.38; this.amb.position.set(Math.cos(p) * s * 5, 0.35 + y * 5, Math.sin(p) * s * 5); this.key.visible = false; this.amb.visible = true; const hid = []; this.scene.traverseVisible(o => { if (o.isMesh && (o.userData.noAO || (o.material.transparent && !o.userData.floor))) hid.push(o); }); hid.push(this.floor); hid.forEach(o => o.visible = false);
     this.scene.overrideMaterial = this.aoMat; this.scene.background = null; r.setClearColor(0xffff00, 1); r.shadowMap.needsUpdate = true; r.setRenderTarget(target); r.clear(); r.render(this.scene, cam); this.scene.overrideMaterial = null; this.scene.background = bg; hid.forEach(o => o.visible = true); this.key.visible = true; this.amb.visible = false; this.shadowDirty = true;
   }
-  setupFloor(size = this.low ? 384 : 512) {                    // contact shade on the floor: its own top-down picture that keeps getting better, whatever the camera does
-    const mk = d => new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType, depthBuffer: d }), S = 1.95, cam = this.fcam = new THREE.OrthographicCamera(-S, S, S, -S, 3.9985, 4.003); cam.position.set(0, 4, 0); cam.up.set(0, 0, 1); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); this.fa = mk(false); this.fb = mk(false); this.ft = mk(true); this.fn = 0; this.fi = 0;
-    const m = this.blob = new THREE.Mesh(new THREE.PlaneGeometry(2 * S, 2 * S).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { t: { value: null }, k: { value: this.dark ? 1 : 0.8 } }, vertexShader: 'varying vec2 v;void main(){v=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 v;uniform sampler2D t;uniform float k;vec2 f(vec2 p){return texture2D(t,vec2(.5-p.x/${(2 * S).toFixed(3)},.5+p.y/${(2 * S).toFixed(3)})).rg;}void main(){vec2 c=f(v)*2.;for(int i=0;i<8;i++){float a=float(i)*.7854;c+=f(v+vec2(cos(a),sin(a))*.012);}float a=c.g>.0005?clamp(c.r/c.g,0.,1.):1.;float e=smoothstep(1.,.78,max(abs(v.x),abs(v.y))/${S.toFixed(3)});gl_FragColor=vec4(.02,.03,.045,(1.-a)*k*e);}` })); m.position.y = 0.0003; m.userData.noAO = true; m.scale.x = 1; this.scene.add(m);
+  setupFloor() {                                               // contact shade under the car, worked out once with 3,000 lights and stored as a small picture
+    const S = 1.95, t = new THREE.TextureLoader().load(SHADE, () => { this.blob.visible = true; this.poke(); }); t.colorSpace = THREE.NoColorSpace; t.flipY = false; const m = this.blob = new THREE.Mesh(new THREE.PlaneGeometry(2 * S, 2 * S).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { t: { value: t }, k: { value: this.dark ? 1 : 0.8 } }, vertexShader: 'varying vec2 v;void main(){v=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 v;uniform sampler2D t;uniform float k;void main(){float a=texture2D(t,vec2(.5+v.x/${(2 * S).toFixed(3)},.5+v.y/${(2 * S).toFixed(3)})).r;float e=smoothstep(1.,.78,max(abs(v.x),abs(v.y))/${S.toFixed(3)});gl_FragColor=vec4(.02,.03,.045,(1.-a)*k*e);}` })); m.position.y = 0.0003; m.userData.noAO = true; m.visible = false; this.scene.add(m);
   }
-  floorStep(count) {
-    const r = this.r, u = this.mixQ.m.uniforms; this.floor.visible = true; for (let j = 0; j < count; j++) { this.fn++; this.fi++; this.aoPass(this.fi, this.ft, this.fcam, true); u.a.value = this.fa.texture; u.b.value = this.ft.texture; u.k.value = 1 / this.fn; r.setRenderTarget(this.fb); r.render(this.mixQ.s, this.qcam); [this.fa, this.fb] = [this.fb, this.fa]; } this.blob.material.uniforms.t.value = this.fa.texture; r.setRenderTarget(null);
+  refine() {                                                  // one more step of the still picture: colours and contact shade take turns
+    const r = this.r, i = (this.n >> 1) + 1; if (!this.n) this.t0 = performance.now(); this.applyShift(halton(i, 2) - 0.5, halton(i, 3) - 0.5);
+    if (this.n % 2 === 0) { const a = halton(i, 5) * Math.PI * 2, q = Math.sqrt(halton(i, 7)) * 0.34; this.key.position.set(this.keyPos.x + Math.cos(a) * q, this.keyPos.y + Math.sin(a) * q * 0.4, this.keyPos.z + Math.sin(a) * q); this.key.shadow.radius = 1.5; r.shadowMap.needsUpdate = true; r.setRenderTarget(this.rs); r.render(this.scene, this.cam); this.acc('ra', 'rb', i); }
+    else { this.aoPass(i, this.rs, this.cam); this.acc('oa', 'ob', i); }
+    this.n++; this.still(); this.shadowDirty = true;
   }
-  floorMoved(keep = 14) { this.fn = Math.min(this.fn, keep); }
-  refine() {                                                  // one more sample of the still picture
-    const r = this.r, i = this.n + 1; this.applyShift(halton(i, 2) - 0.5, halton(i, 3) - 0.5);
-    const a = halton(i, 5) * Math.PI * 2, q = Math.sqrt(halton(i, 7)) * 0.34; this.key.position.set(this.keyPos.x + Math.cos(a) * q, this.keyPos.y + Math.sin(a) * q * 0.4, this.keyPos.z + Math.sin(a) * q); this.key.shadow.radius = 1.5; r.shadowMap.needsUpdate = true; r.setRenderTarget(this.rs); r.render(this.scene, this.cam); this.acc('ra', 'rb', i);
-    this.aoPass(i, this.rs, this.cam); this.acc('oa', 'ob', i); this.out(this.ra, Math.min(1, i / 12)); this.n = i;
-  }
+  still() { const c = (this.n + 1) >> 1, a = this.n >> 1; if (c < 6) this.out(this.rl, 0); else this.out(this.ra, Math.min(1, Math.max(0, a - 3) / 9)); }   // keep the moving picture until the still one is smooth
   acc(a, b, i) { const u = this.mixQ.m.uniforms, r = this.r; u.a.value = this[a].texture; u.b.value = this.rs.texture; u.k.value = 1 / i; r.setRenderTarget(this[b]); r.render(this.mixQ.s, this.qcam); [this[a], this[b]] = [this[b], this[a]]; }
   inset(cam, x, y, w, h) {                                    // CSS pixels from the top left of the canvas
     const r = this.r, W = Math.round(w * this.dpr), H = Math.round(h * this.dpr); if (!this.ri || this.ri.width !== W || this.ri.height !== H) { this.ri?.dispose(); this.ri = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 }); }
     const auto = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false; r.setRenderTarget(this.ri); r.render(this.scene, cam); r.shadowMap.needsUpdate = auto; const u = this.outQ.m.uniforms, hs = u.hs.value; u.c.value = this.ri.texture; u.s.value = 0; u.hs.value = 0; r.setRenderTarget(null); r.setViewport(x, this.h - y - h, w, h); r.toneMapping = THREE.NeutralToneMapping; r.autoClear = false; r.render(this.outQ.s, this.qcam); r.autoClear = true; r.toneMapping = THREE.NoToneMapping; r.setViewport(0, 0, this.w, this.h); u.hs.value = hs;
   }
   tick(moving) {
-    this.ctl.update(); const fl = this.floorOn && this.fn < (this.low ? 120 : 260); if (fl) this.floorStep(moving ? 2 : this.fn < 60 ? 4 : 2); if (moving || this.dirty) { this.live(); this.wait = 4; return true; } if (this.wait > 0) { this.wait--; if (this.reshow) this.live(); return true; }
-    if (this.n < (this.ao ? this.max : 0)) { this.refine(); return true; } if (fl) { this.n = 0; this.dirty = this.fn >= (this.low ? 120 : 260); return true; } if (this.reshow) { this.reshow = false; this.out(this.ra, 1); return true; } return false;
+    this.ctl.update(); if (moving || this.dirty) { this.live(); this.wait = 4; return true; } if (this.wait > 0) { this.wait--; if (this.reshow) this.live(); return true; }
+    if (this.n < this.max && !(this.n > 30 && performance.now() - this.t0 > this.secs * 1000)) { this.refine(); return true; } this.n = this.max; if (this.reshow) { this.reshow = false; this.still(); return true; } return false;
   }
 }

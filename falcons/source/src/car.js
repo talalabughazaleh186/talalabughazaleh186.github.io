@@ -103,7 +103,7 @@ export function buildCar(data, tex, low = false) {
       const hub = U('hub', 'hub', [0, 400, 0]); put(hub, 'alu', lathe([[20, 575], [31, 576], [34, 580], [50, 584], [50, 591], [30, 592], [30, 628], [22, 629], [22, 640], [0, 640]], cen, out, 44)); put(hub, 'zinc', ...[0, 1, 2, 3, 4, 5].map(i => { const a = i / 6 * Math.PI * 2, q = [P.WC[0] + 43 * Math.cos(a), 0, P.WC[2] + 43 * Math.sin(a)]; return hex(T([q[0], 590 * s, q[2]]), T([q[0], 603 * s, q[2]]), 5); }));
       const disc = U('disc', 'disc', [0, 480, 0]); {
         const holes = []; for (let i = 0; i < 18; i++) for (const [r, o] of [[60, 0], [70, 0.33], [80, 0.66]]) { const a = (i + o) / 18 * Math.PI * 2; holes.push([r * Math.cos(a), r * Math.sin(a), 2.9]); }
-        const d = hullShape([[0, 0, 90]], [...holes, [0, 0, 51]]); const mD = m0.clone().setPosition(T([P.WC[0], 596 * s, P.WC[2]])); put(disc, 'disc', plate(d, 4, mD, 0.4, 14));
+        const d = hullShape([[0, 0, 90]], [...holes, [0, 0, 51]], 72); const mD = m0.clone().setPosition(T([P.WC[0], 596 * s, P.WC[2]])); put(disc, 'disc', plate(d, 4, mD, 0, 9));
         const spider = []; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; spider.push(plate(hullShape([[40 * Math.cos(a), 40 * Math.sin(a), 7], [54 * Math.cos(a), 54 * Math.sin(a), 4.5]]), 4.4, mD, 0.5, 8)); } put(disc, 'black', plate(hullShape([[0, 0, 47]], [[0, 0, 31]]), 4.4, mD, 0.5, 14), ...spider);
       }
       const cal = U('cal', 'caliper', [-150, 470, 40]); {
@@ -122,7 +122,7 @@ export function buildCar(data, tex, low = false) {
     const cen = T([P.WC[0], P.WC[1] * s, P.WC[2]]), out = D([0, s, 0]), R = 225;
     // tyre outline from bead to bead
     const prof = [[126, -70], [132, -78], [146, -84.5], [165, -87.5], [184, -87.5], [201, -85], [213, -80], [220, -72.5], [223.4, -62], [224.6, -48], [225, -25], [225, 25], [224.6, 48], [223.4, 62], [220, 72.5], [213, 80], [201, 85], [184, 87.5], [165, 87.5], [146, 84.5], [132, 78], [126, 70]];
-    const sm = new THREE.SplineCurve(prof.map(p => new THREE.Vector2(...p))).getPoints(88).map(p => [p.x, p.y]); put(ty, 'rubber', lathe(sm.reverse(), cen, out, 96)); put(ty, 'rubber', lathe([[126, 70], [121, 60], [121, -60], [126, -70]], cen, out, 60));
+    const sm = new THREE.SplineCurve(prof.map(p => new THREE.Vector2(...p))).getPoints(low ? 34 : 48).map(p => [p.x, p.y]); put(ty, 'rubber', lathe(sm.reverse(), cen, out, 96)); put(ty, 'rubber', lathe([[126, 70], [121, 60], [121, -60], [126, -70]], cen, out, 60));
     // side lettering follows the bulge of the tyre
     const sw = new THREE.SplineCurve([[151, 85.8], [165, 88.1], [184, 88.1], [199, 85.9]].map(p => new THREE.Vector2(...p))).getPoints(14).map(p => [p.x, p.y]); const g = lathe(sw.reverse(), cen, out, 96, true); (ty.extra ||= []).push([g, 'tyretext']);
     // rim barrel
@@ -172,7 +172,7 @@ export function buildCar(data, tex, low = false) {
     const A = pt(mx, mz, r1, tu), B = pt(ax, az, r2, tu), C2 = pt(ax, az, r2, tl), D2 = pt(mx, mz, r1, tl); const seg = []; const line = (p, q) => { const L = p.distanceTo(q); seg.push([L, s => p.clone().lerp(q, s / L)]); }; const arc = (cx, cz, r, t0, t1) => seg.push([r * Math.abs(t1 - t0), s => pt(cx, cz, r, t0 + (t1 - t0) * s / (r * Math.abs(t1 - t0)))]);
     line(A, B); arc(ax, az, r2, tu, tl); line(C2, D2); arc(mx, mz, r1, tl, tu - Math.PI * 2); const L = seg.reduce((a, q) => a + q[0], 0); chain.L = L; chain.n = Math.round(L / pitch / 2) * 2; chain.at = s => { s = ((s % L) + L) % L; for (const [l, f] of seg) { if (s <= l) return f(s); s -= l; } return seg[0][1](0); };
     const u = mk('chain', { off: [120, 210, 330] }); u.isChain = true; const half = pitch / 2; // one outer and one inner link
-    const lk = (y, w) => { const sh = hullShape([[-half, 0, 4.6], [half, 0, 4.6]]); return [-1, 1].map(k => plate(sh, 1.3, new THREE.Matrix4().makeTranslation(0, 0, mm(k * y)), 0.2, 6)); }; const rol = [-half, half].map(x => new THREE.CylinderGeometry(mm(4), mm(4), mm(7.4), 12).rotateX(Math.PI / 2).translate(mm(x), 0, 0)); const pin = [-half, half].map(x => new THREE.CylinderGeometry(mm(1.9), mm(1.9), mm(13.4), 8).rotateX(Math.PI / 2).translate(mm(x), 0, 0));
+    const lk = (y, w) => { const sh = hullShape([[-half, 0, 4.6], [half, 0, 4.6]], [], 14); return [-1, 1].map(k => plate(sh, 1.3, new THREE.Matrix4().makeTranslation(0, 0, mm(k * y)), 0, 6)); }; const rol = [-half, half].map(x => new THREE.CylinderGeometry(mm(4), mm(4), mm(7.4), 10).rotateX(Math.PI / 2).translate(mm(x), 0, 0)); const pin = [-half, half].map(x => new THREE.CylinderGeometry(mm(1.9), mm(1.9), mm(13.4), 6).rotateX(Math.PI / 2).translate(mm(x), 0, 0));
     chain.geo = [join([...lk(4.4), ...rol]), join([...lk(5.9), ...pin])]; chain.unit = u;
     // guard: 2 mm steel band round the chain
     const gd = mk('guard', { off: [120, 330, 420] }), G = 11, ring = o => { const q = [], n1 = 14, n2 = 34; for (let i = 0; i <= n2; i++) q.push(pt(ax, az, r2 + o, tu + (tl - tu) * i / n2)); for (let i = 0; i <= n1; i++) q.push(pt(mx, mz, r1 + o, tl + (tu - Math.PI * 2 - tl) * i / n1)); return q.map(p => new THREE.Vector2(mm(p.x), mm(p.y))); }; const sh = new THREE.Shape(ring(G + 2)); sh.holes.push(new THREE.Path(ring(G).reverse())); put(gd, 'guard', plate(sh, 52, new THREE.Matrix4().makeBasis(D([1, 0, 0]), D([0, 0, 1]), D([0, 1, 0])).setPosition(T([0, cy, 0])), 0.4, 8));

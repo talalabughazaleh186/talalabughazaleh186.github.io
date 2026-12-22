@@ -111,7 +111,8 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 /* bottom: modes and their controls */
 #dock{position:absolute;left:0;right:0;bottom:calc(20px + var(--sb));display:grid;justify-items:center;gap:10px;pointer-events:none;z-index:3}
 #dock>*{pointer-events:auto}
-#hint{color:var(--mute);font-size:15px;pointer-events:none;transition:opacity .4s}
+#hint{color:var(--mute);font-size:15px;pointer-events:none;transition:opacity .4s;background:var(--sheet);padding:3px 12px 4px}
+#hint:empty{display:none}
 #hint.off{opacity:0}
 #modes{display:flex}
 #modes button{height:54px;padding:0 20px 0 16px;display:flex;align-items:center;gap:9px;font-weight:600;border-left:1px solid var(--hair);white-space:nowrap}
@@ -203,7 +204,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:26px;background:var(--red)
   #modes{width:100%;border-width:1.5px 0 0;padding:0 var(--sr) var(--sb) var(--sl);background:var(--panel)}
   #modes button{flex:1 1 0;min-width:0;height:62px;padding:0 2px;flex-direction:column;justify-content:center;gap:3px;font-size:13px;line-height:1.1}
   #bAsk{bottom:calc(76px + var(--sb));right:calc(12px + var(--sr));height:48px;padding:0 16px 0 13px}
-  #hint{font-size:14px;padding:0 100px 6px 16px;justify-self:start;max-width:100%}
+  #hint{font-size:14px;margin:0 0 6px 12px;padding:3px 9px 4px;justify-self:start;max-width:calc(100% - 130px)}
   #card,#list,#tests{top:auto;left:0;right:0;width:auto;bottom:calc(63px + var(--sb));max-height:46%;border-width:1.5px 0 0;z-index:6}
   #list{max-height:66%}
   #tests{max-height:42%}
