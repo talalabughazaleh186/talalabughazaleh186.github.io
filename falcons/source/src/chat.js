@@ -12,7 +12,7 @@ export class Chat {
     fetch('config.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(c => { this.ai = String(c.ai || '').replace(/\/+$/, ''); this.note(); }).catch(() => this.note());
   }
   note() { this.state.textContent = this.ai ? 'Short answers from an AI that knows this car.' : 'The AI is not switched on yet. For now, answers come from the car notes.'; this.state.dataset.on = this.ai ? '1' : '0'; }
-  grow() { this.input.style.height = 'auto'; this.input.style.height = Math.min(120, this.input.scrollHeight) + 'px'; }
+  grow() { const t = this.input; t.style.height = 'auto'; const h = t.scrollHeight; t.style.height = Math.min(120, h) + 'px'; t.style.overflowY = h > 120 ? 'auto' : 'hidden'; }
   suggest(list) { this.sugg.replaceChildren(...list.map(q => { const b = el('button', 'chip', q); b.type = 'button'; b.onclick = () => this.ask(q); return b; })); }
   more(part) {                                                   // three new questions, first about the same kind of part
     const asked = new Set(this.turns.filter(t => t[0] === 'u').map(t => t[1])), g = part && PARTS[part].g; const a = g ? ORDER.filter(id => PARTS[id].g === g).map(id => PARTS[id].ask).filter(q => !asked.has(q)).slice(0, 2) : [];
@@ -22,7 +22,7 @@ export class Chat {
   down() { this.log.scrollTop = this.log.scrollHeight; }
   fill(m, text) {                                               // plain text with [[part|words]] links
     m.replaceChildren(); const clean = text.replace(/\[\[show:[a-z_]*\]\]/g, '').replace(/\*\*|__|^#+\s*/gm, '').replace(/^\s*[-*]\s+/gm, '').replace(/\s?—\s?/g, ', ').replace(/\[\[[^\]]*$/, '').trim();
-    for (const para of clean.split(/\n+/)) { const p = el('p'); let i = 0; for (const x of para.matchAll(/\[\[([a-z_]+)\|([^\]]+)\]\]/g)) { p.append(para.slice(i, x.index)); i = x.index + x[0].length; if (PARTS[x[1]]) { const b = el('button', 'plink', x[2]); b.type = 'button'; b.onclick = () => this.onPart(x[1]); p.append(b); } else p.append(x[2]); } p.append(para.slice(i)); m.append(p); }
+    for (const para of clean.split(/\n+/)) { const p = el('p'); p.dir = 'auto'; let i = 0; for (const x of para.matchAll(/\[\[([a-z_]+)\|([^\]]+)\]\]/g)) { p.append(para.slice(i, x.index)); i = x.index + x[0].length; if (PARTS[x[1]]) { const b = el('button', 'plink', x[2]); b.type = 'button'; b.onclick = () => this.onPart(x[1]); p.append(b); } else p.append(x[2]); } p.append(para.slice(i)); m.append(p); }
   }
   async ask(q, part) {
     q = (q || '').trim().slice(0, 400); if (!q || this.busy) return; part = part || this.context(); this.busy = true; this.form.classList.add('busy'); this.input.value = ''; this.grow(); this.add('you', q); this.sugg.replaceChildren(); const m = this.add('bot', ''); m.classList.add('wait'); m.append(el('span', 'dots')); this.down(); let got = '', shown = false;

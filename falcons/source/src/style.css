@@ -181,7 +181,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:26px;background:var(--red)
 .chip:hover{border-color:var(--line);background:var(--soft)}
 #askForm{display:flex;align-items:flex-end;margin:0 22px;border:1.5px solid var(--line);background:var(--panel2)}
 #askForm:focus-within{box-shadow:0 0 0 3px var(--soft)}
-#askForm textarea{flex:1;min-width:0;resize:none;border:0;outline:0;background:none;padding:12px 14px;line-height:1.4;max-height:120px}
+#askForm textarea{flex:1;min-width:0;resize:none;border:0;outline:0;background:none;padding:12px 14px;line-height:1.4;max-height:120px;overflow-y:hidden}
 #askForm textarea::placeholder{color:var(--mute);opacity:1}
 #askForm button{width:48px;height:48px;display:grid;place-items:center;background:var(--red);color:var(--onred);flex:none}
 #askForm button:hover{background:var(--redh)}
