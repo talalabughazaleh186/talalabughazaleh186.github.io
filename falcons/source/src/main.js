@@ -99,7 +99,7 @@ function closeList() { if (list.hidden) return; list.hidden = true; $('#bList').
 const MODES = [['look', 'Look around'], ['drive', 'Drive'], ['apart', 'Take apart'], ['strength', 'Strength']];
 function setMode(m, quiet) {
   if (m === S.mode) { if (m === 'look') { closeCard(); S.moved = false; home(0.9); } return; }
-  const old = S.mode; S.mode = m; if (old === 'drive') { drive.leave(); lamps(); eyes.hidden = true; stage.poke(true); under(); } if (old === 'strength') { strength.group.visible = false; tests.hidden = true; for (const u of car.units) u.group.visible = true; } if (!list.hidden && old !== m) { list.hidden = true; $('#bList').setAttribute('aria-expanded', 'false'); }
+  const old = S.mode; S.mode = m; if (old === 'drive') { drive.leave(); stage.scale(S.full || 1); lamps(); eyes.hidden = true; stage.poke(true); under(); } if (old === 'strength') { strength.group.visible = false; tests.hidden = true; for (const u of car.units) u.group.visible = true; } if (!list.hidden && old !== m) { list.hidden = true; $('#bList').setAttribute('aria-expanded', 'false'); }
   if (!card.hidden) { S.part = null; S.tour = -1; card.hidden = true; } S.moved = false; setHot(null); for (const b of $('#modes').children) b.setAttribute('aria-pressed', b.dataset.m === m); tray.hidden = true; tray.className = 'block'; hint.classList.add('off');
   S.boomTo = m === 'apart' ? 0.85 : 0; if (m !== 'strength' && glass.on) seeThrough(null); if (S.boomTo !== S.boom) { S.boomFrom = S.boom; S.boomV = 1; S.boomT = 0; }
   if (m === 'drive') startDrive(); if (m === 'apart') apartTray(); if (m === 'strength') startStrength(); sheet(); setHash(m === 'look' ? '' : m); if (!quiet && m !== 'strength') home(1.1, m === 'apart' ? V3(0.72, 0.3, 0.72) : HOME);
@@ -125,7 +125,7 @@ function pickTest(id, first) {
 }
 
 function startDrive() {
-  drive = drive || new Drive(stage, car); drive.setDark(stage.dark); drive.enter(); eyes.hidden = false; S.boomV = 0; if (S.boom) { S.boom = S.boomTo = 0; car.place(0); } under();
+  S.full = stage.k; stage.scale(stage.k * 0.74); drive = drive || new Drive(stage, car); drive.setDark(stage.dark); drive.enter(); eyes.hidden = false; S.boomV = 0; if (S.boom) { S.boom = S.boomTo = 0; car.place(0); } under();
   const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Speed' }, ['Slow', 'Normal', 'Fast'].map((n, i) => h('button', { type: 'button', 'aria-pressed': String(i === drive.speed), onclick: e => { drive.speed = i; for (const b of seg.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); } }, n)));
   S.ui = { v: h('b', {}, '0'), lamp: h('i', { class: 'lamp w' }), is: h('span', {}, 'Getting ready'), stop: h('button', { type: 'button', class: 'stop', onclick: () => { drive.state === 'stop' ? drive.go() : drive.stop(); } }, 'Remote stop') };
   kids(tray, h('div', { class: 'kmh' }, S.ui.v, h('small', {}, 'km/h')), h('div', { class: 'is', role: 'status' }, S.ui.lamp, S.ui.is), seg, h('button', { type: 'button', onclick: () => drive.addBump() }, 'Bump'), S.ui.stop); tray.hidden = false;
@@ -141,7 +141,7 @@ function lamps() {                                              // status and po
   M.lampblue.emissive.set(c[0]); M.lampblue.color.set(on && st !== 'stop' ? 0x7a5400 : 0x1c4f9c); M.lampblue.emissiveIntensity = c[1]; const red = on && st !== 'stop'; M.lampgreen.emissive.set(red ? 0xff1a1a : 0x18d062); M.lampgreen.color.set(red ? 0x8c1010 : 0x18b45a); M.lampgreen.emissiveIntensity = red ? ((t * 3.5) % 1 < 0.5 ? 2.2 : 0.05) : 1.3;
 }
 function drawEyes() {
-  if (eyes.hidden) return; const v = view.getBoundingClientRect(), c = $('#eyesBox'), r = c.getBoundingClientRect(); if (r.width < 4) return; stage.inset(drive.eye, r.left - v.left, r.top - v.top, r.width, r.height); const k = Math.min(2, devicePixelRatio || 1), W = Math.round(r.width * k), H = Math.round(r.height * k); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  if (eyes.hidden) return; const v = view.getBoundingClientRect(), c = $('#eyesBox'), r = c.getBoundingClientRect(); if (r.width < 4) return; const fresh = frame.i % 2 === 1 || drive.v === 0; stage.inset(drive.eye, r.left - v.left, r.top - v.top, r.width, r.height, fresh); if (!fresh) return; const k = Math.min(2, devicePixelRatio || 1), W = Math.round(r.width * k), H = Math.round(r.height * k); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
   const x = c.getContext('2d'); x.clearRect(0, 0, W, H); x.lineWidth = 1.6 * k; x.font = `600 ${12.5 * k}px "Barlow Condensed", Arial, sans-serif`; x.textBaseline = 'bottom'; drive.boxes().slice(0, 14).reverse().forEach((b, i, a) => { const X = b.x * W, Y = b.y * H, w = Math.max(3 * k, b.w * W), hh = Math.max(4 * k, b.h * H); x.strokeStyle = b.c; x.strokeRect(X, Y, w, hh); if (a.length - i <= 5) { const s = b.r.toFixed(1) + ' m', tw = x.measureText(s).width + 6 * k; x.fillStyle = b.c; x.fillRect(X - 0.8 * k, Y - 15 * k, tw, 15 * k); x.fillStyle = b.c === '#3aa0ea' ? '#fff' : '#111'; x.fillText(s, X + 2.4 * k, Y - 0.5 * k); } });
 }
 
@@ -171,11 +171,11 @@ function setDark(d) { root.dataset.theme = d ? 'dark' : 'light'; mem.set('look',
 let back = null; function openChat() { if (innerWidth > 980) { return; } back = document.activeElement; chatEl.classList.add('open'); if (!touch) $('#ask').focus(); } function closeChat() { chatEl.classList.remove('open'); back?.focus?.(); }
 function frame(now) {
   requestAnimationFrame(frame); const mv0 = frame.mv, raw = (now - (frame.last || now)) / 1000, dt = Math.min(0.06, raw); frame.last = now; frame.i = (frame.i || 0) + 1;
-  let mv = stepFlight(dt); mv = stepFade(dt) || mv; mv = stepBoom(dt) || mv; const dr = S.mode === 'drive'; if (dr) { const st = drive.state === 'stop' && drive.v === 0 && Math.abs(drive.bd[1]) < 2e-3 && Math.abs(drive.bd[0]) < 1e-3; if (!st) { drive.step(dt); mv = true; stage.shadowDirty = !low || frame.i % 2 === 0; } hud(dt); lamps(); if (st && frame.i % 10 === 0) stage.dirty = true; } if (S.mode === 'strength' && strength.step(dt)) { mv = true; stage.shadowDirty = true; }
+  let mv = stepFlight(dt); mv = stepFade(dt) || mv; mv = stepBoom(dt) || mv; const dr = S.mode === 'drive'; if (dr) { const st = drive.state === 'stop' && drive.v === 0 && Math.abs(drive.bd[1]) < 2e-3 && Math.abs(drive.bd[0]) < 1e-3; if (!st) { drive.step(dt); mv = true; stage.shadowDirty = frame.i % 2 === 0; } hud(dt); lamps(); if (st && frame.i % 10 === 0) stage.dirty = true; } if (S.mode === 'strength' && strength.step(dt)) { mv = true; stage.shadowDirty = true; }
   hover(now); const drew = stage.tick(mv); if (dr && drew) drawEyes();
   // keep it smooth: a smaller picture while things move, full size again when they rest
   if (raw > 0 && raw < 1.5 && document.visibilityState === 'visible' && frame.i > 12 && stage.n === 0 && mv0) {
-    S.ms = (S.ms || 20) * 0.88 + Math.min(raw, 0.4) * 120; S.cnt = (S.cnt || 0) + 1; if (S.ms > 27 && S.cnt > 9) { S.cnt = 0; if (stage.mv > 0.5) stage.setMoving(Math.max(0.5, stage.mv * (S.ms > 45 ? 0.72 : 0.86))); else if (S.ms > 60 && stage.k > 0.5) stage.scale(Math.max(0.5, stage.k * 0.8)); } else if (S.ms < 17.4 && S.cnt > 90 && stage.mv < 1) { S.cnt = 0; stage.setMoving(Math.min(1, stage.mv * 1.12)); }
+    S.ms = (S.ms || 20) * 0.88 + Math.min(raw, 0.4) * 120; S.cnt = (S.cnt || 0) + 1; if (S.ms > 27 && S.cnt > 9) { S.cnt = 0; if (stage.mv > 0.62) stage.setMoving(Math.max(0.62, stage.mv * (S.ms > 45 ? 0.72 : 0.86))); else if (S.ms > 60 && stage.k > 0.5) stage.scale(Math.max(0.5, stage.k * 0.8)); } else if (S.ms < 17.4 && S.cnt > 90 && stage.mv < 1) { S.cnt = 0; stage.setMoving(Math.min(1, stage.mv * 1.12)); }
   } frame.mv = stage.n === 0;
 }
 async function start() {
@@ -188,7 +188,7 @@ async function start() {
   car = buildCar(DATA, makeTextures(), low); stage.scene.add(car.root); floor = buildFloor(DATA, dark); stage.scene.add(floor.group); glass = new Glass(car); glass.setDark(dark); stage.key.layers.enable(1); stage.amb.layers.enable(1); lamps(); pointers();
   new ResizeObserver(() => { stage.resize(); const f = S.frame; if (!S.moved && f && !flight) f(); else { const r = free(); stage.shift(r.cx, r.cy); } }).observe(view); stage.resize(); const at = location.hash.slice(1); ready = true; stage.cam.position.copy(HOME.clone().multiplyScalar(4)); stage.ctl.target.set(0, 0.36, 0); home(0); stepFlight(1);
   if (!at && !calm()) { S.boom = 0.8; S.boomFrom = 0.8; S.boomTo = 0; S.boomT = -0.35; S.boomD = 1.7; S.boomV = 1; setBoom(); const d = distFor(1.7, 0.95); stage.cam.position.copy(V3(0.4, 0.34, 0.86).normalize().multiplyScalar(d)).add(stage.ctl.target); home(2); }
-  requestAnimationFrame(t => { frame(t); $('#wait').classList.add('off'); setTimeout(() => $('#wait').remove(), 700); }); if (PARTS[at]) select(at, { dur: 0 }); else if (at === 'tour') tour(0); else if (MODES.some(m => m[0] === at) && at !== 'look') setMode(at);
+  await stage.ready(); stage.live(); stage.poke(true); await new Promise(r => requestAnimationFrame(r)); requestAnimationFrame(t => { frame(t); $('#wait').classList.add('off'); setTimeout(() => $('#wait').remove(), 700); }); if (PARTS[at]) select(at, { dur: 0 }); else if (at === 'tour') tour(0); else if (MODES.some(m => m[0] === at) && at !== 'look') setMode(at);
   addEventListener('hashchange', () => { const a = location.hash.slice(1); if (PARTS[a] && a !== S.part) select(a); });
   window.falcons = { S, stage, car, glass, hit, select, setMode, tour, chat, free, get drive() { return drive; }, get strength() { return strength; }, busy: () => !!(flight || fade || S.boomV), frame };
 }
