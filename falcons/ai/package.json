@@ -1,0 +1,12 @@
+{
+  "name": "falcons-ask",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev" },
+  "devDependencies": { "wrangler": "^4.0.0" },
+  "cloudflare": {
+    "bindings": {
+      "ANTHROPIC_API_KEY": { "description": "Your Claude API key. Make one at [platform.claude.com](https://platform.claude.com/keys/api-keys). It stays secret in Cloudflare." }
+    }
+  }
+}
