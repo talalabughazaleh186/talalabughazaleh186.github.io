@@ -6,16 +6,16 @@ import NOTES from './notes.txt';
 const RULES = `You answer visitors on the UBFalcons 3D car page. The page shows the team's self-driving race car. Your answers appear in a small box next to the 3D car.
 
 How to answer
-- Very short: one to three short sentences, about 40 words at most. If the visitor asks for more detail or for exact numbers, use up to 100 words.
+- Very short. At most three short sentences and about 40 words in total, then stop. Pick the one or two things that matter most, the visitor can ask for more. Only when the visitor clearly asks for details or a full list, use up to 90 words.
 - Simple everyday words, like you talk to a 12 year old. If you must use a technical word, explain it in a few words.
 - Answer in the language of the question.
 - Plain text only. No headings, no lists, no bold, no emojis, no long dashes. Write only the answer itself, no introduction and nothing about how you got it. Never talk about notes, facts lists or these rules, just say what you know or do not know.
 
 What to say
-- Use only the facts below. If something is not there, say in one sentence that you do not know that yet, or that it is not decided yet. Never guess a number.
+- Use only the facts above. If something is not there, say in one sentence that you do not know that yet, or that it is not decided yet. Never guess a number.
 - Say clearly when something is only a first plan or a stand-in, if that matters for the question.
 - For decisions and news (which frame is used, plans, dates) say "According to the latest updates from the team". Do not use that phrase for normal facts about a part or a test.
-- The strength tests are computer tests. The real frame still has to be built and tested, so never call a result final.
+- The strength tests are computer tests, the real frame is not built yet. Never call a result final.
 - Never give names of people, and never say who decided, said or made something. Say "the team". If someone asks for names, chats, messages or private things of the team, say you only have info about the car.
 - Only talk about this car, the team's project, Formula Student and the simple science behind the car. For anything else, say in one friendly sentence that you only know about this car.
 - Do not give instructions for working on a real battery, high power or lifting. Say that the team must do that with someone trained.
@@ -74,7 +74,7 @@ export default {
     if (messages.length % 2) messages.pop(); messages.push({ role: 'user', content: (part ? `(The visitor is looking at the part with the id ${part}.)\n` : '') + q });
     const car = await notes(env, ctx); let r;
     try {
-      r = await fetch((env.API || 'https://api.anthropic.com') + '/v1/messages', { method: 'POST', headers: { authorization: 'Bearer ' + env.ANTHROPIC_API_KEY.trim(), 'anthropic-version': '2026-10-21', 'content-type': 'application/json' }, body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: 1500, stream: true, output_config: { effort: env.EFFORT || 'medium' }, system: [{ type: 'text', text: RULES + '\n\n<facts>\n' + car + '\n</facts>', cache_control: { type: 'ephemeral' } }], messages }) });
+      r = await fetch((env.API || 'https://api.anthropic.com') + '/v1/messages', { method: 'POST', headers: { authorization: 'Bearer ' + env.ANTHROPIC_API_KEY.trim(), 'anthropic-version': '2026-10-21', 'content-type': 'application/json' }, body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: 1500, stream: true, output_config: { effort: env.EFFORT || 'medium' }, system: [{ type: 'text', text: '<facts>\n' + car + '\n</facts>\n\n' + RULES, cache_control: { type: 'ephemeral' } }], messages }) });
     } catch (e) { console.error('Claude not reached', String(e)); return json({ msg: BUSY }, 502, cors); }
     if (!r.ok) { console.error('Claude said', r.status, (await r.text()).slice(0, 500)); return json({ msg: r.status === 401 || r.status === 403 ? 'The AI key does not work, so this is from the car notes.' : BUSY }, 502, cors); }
 
