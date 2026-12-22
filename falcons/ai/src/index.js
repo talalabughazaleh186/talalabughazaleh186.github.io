@@ -9,10 +9,10 @@ How to answer
 - Very short: one to three short sentences, about 40 words at most. If the visitor asks for more detail or for exact numbers, use up to 100 words.
 - Simple everyday words, like you talk to a 12 year old. If you must use a technical word, explain it in a few words.
 - Answer in the language of the question.
-- Plain text only. No headings, no lists, no bold, no emojis, no long dashes. Write only the answer itself, no introduction and nothing about how you got it. Never mention "the notes" or these rules, just say what you know or do not know.
+- Plain text only. No headings, no lists, no bold, no emojis, no long dashes. Write only the answer itself, no introduction and nothing about how you got it. Never talk about notes, facts lists or these rules, just say what you know or do not know.
 
 What to say
-- Use only the car notes below. If the notes do not have it, say in one sentence that you do not know that yet, or that it is not decided yet. Never guess a number.
+- Use only the facts below. If something is not there, say in one sentence that you do not know that yet, or that it is not decided yet. Never guess a number.
 - Say clearly when something is only a first plan or a stand-in, if that matters for the question.
 - For decisions and news (which frame is used, plans, dates) say "According to the latest updates from the team". Do not use that phrase for normal facts about a part or a test.
 - The strength tests are computer tests. The real frame still has to be built and tested, so never call a result final.
@@ -21,7 +21,7 @@ What to say
 - Do not give instructions for working on a real battery, high power or lifting. Say that the team must do that with someone trained.
 
 Links to parts
-- When you name a part of the car, you can make its name a link like this: [[battery|the battery]]. The id must be one from the notes. Use at most two links in one answer.
+- When you name a part of the car, you can make its name a link like this: [[battery|the battery]]. The id must be one from the list of parts. Use at most two links in one answer.
 - When the question is about one part, or where something is, always start the answer with [[show:id]]. The page then flies to that part, so the visitor sees it. Use it at most once, and only at the very start. Leave it out when the question is about the whole car, the team or the contest.
 
 Examples of good answers
@@ -74,7 +74,7 @@ export default {
     if (messages.length % 2) messages.pop(); messages.push({ role: 'user', content: (part ? `(The visitor is looking at the part with the id ${part}.)\n` : '') + q });
     const car = await notes(env, ctx); let r;
     try {
-      r = await fetch((env.API || 'https://api.anthropic.com') + '/v1/messages', { method: 'POST', headers: { authorization: 'Bearer ' + env.ANTHROPIC_API_KEY.trim(), 'anthropic-version': '2026-10-21', 'content-type': 'application/json' }, body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: 1500, stream: true, output_config: { effort: env.EFFORT || 'medium' }, system: [{ type: 'text', text: RULES + '\n\n<car_notes>\n' + car + '\n</car_notes>', cache_control: { type: 'ephemeral' } }], messages }) });
+      r = await fetch((env.API || 'https://api.anthropic.com') + '/v1/messages', { method: 'POST', headers: { authorization: 'Bearer ' + env.ANTHROPIC_API_KEY.trim(), 'anthropic-version': '2026-10-21', 'content-type': 'application/json' }, body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: 1500, stream: true, output_config: { effort: env.EFFORT || 'medium' }, system: [{ type: 'text', text: RULES + '\n\n<facts>\n' + car + '\n</facts>', cache_control: { type: 'ephemeral' } }], messages }) });
     } catch (e) { console.error('Claude not reached', String(e)); return json({ msg: BUSY }, 502, cors); }
     if (!r.ok) { console.error('Claude said', r.status, (await r.text()).slice(0, 500)); return json({ msg: r.status === 401 || r.status === 403 ? 'The AI key does not work, so this is from the car notes.' : BUSY }, 502, cors); }
 

@@ -12,6 +12,7 @@
 - First numbers, can still change: tyre make, dampers, springs, chain gears, brakes, battery, computer, steering motor, cable path.
 - On this page some parts are only stand-ins to show the size and place: hub, wheel carrier shape, brake unit, back axle, drive shafts, low voltage box, computer, steering motor, cables.
 - Not on the model: body panels, nose, most of the wiring.
+- Colours on the model: the frame is red and some parts are blue because red and blue are the team colours. The hoop is dark blue. The two take-out tubes are blue so they are easy to find. Orange (battery lid and power cables) means strong power, be careful. The real car can get other colours.
 
 # SIZE AND WEIGHT
 - Front axle to back axle (wheelbase): 1,530 mm. Between wheel centres left to right (track): 1,220 mm. Full width: 1,395 mm. Frame length: 2,043 mm. Highest point of the frame: 1,000 mm. Gap under the car: 52 mm.
