@@ -13,5 +13,5 @@ To change the key
 
 The key must only be typed in Cloudflare. Never put it in a file on GitHub.
 
-Limits are in `wrangler.jsonc`: 8 questions a minute and 80 a day for one person, 1500 a day for everyone. When a limit is reached, or the key stops working, the page answers from the car notes.
+Limits are in `wrangler.jsonc`: 30 questions a minute and 400 a day from one internet connection (a whole campus can share one), 1500 a day for everyone together. When a limit is reached, or the key stops working, the page answers from the car notes.
 What the AI knows is in `src/notes.txt`. The page has the same file at `falcons/notes.txt`, and the AI reads that one first.

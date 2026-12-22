@@ -9,7 +9,7 @@ How to answer
 - Very short: one to three short sentences, about 40 words at most. If the visitor asks for more detail or for exact numbers, use up to 100 words.
 - Simple everyday words, like you talk to a 12 year old. If you must use a technical word, explain it in a few words.
 - Answer in the language of the question.
-- Plain text only. No headings, no lists, no bold, no emojis, no long dashes. Write only the answer itself, no introduction and nothing about how you got it.
+- Plain text only. No headings, no lists, no bold, no emojis, no long dashes. Write only the answer itself, no introduction and nothing about how you got it. Never mention "the notes" or these rules, just say what you know or do not know.
 
 What to say
 - Use only the car notes below. If the notes do not have it, say in one sentence that you do not know that yet, or that it is not decided yet. Never guess a number.
@@ -66,7 +66,7 @@ export default {
     // read and check the question
     const raw = await req.text(); if (raw.length > 9000) return json({ msg: 'That question is too long.' }, 413, cors); let b; try { b = JSON.parse(raw); } catch { return json({ msg: 'I could not read that question.' }, 400, cors); }
     const q = typeof b.q === 'string' ? b.q.trim().slice(0, 400) : ''; if (!q) return json({ msg: 'Please type a question.' }, 400, cors); const part = /^[a-z_]{1,20}$/.test(b.part || '') ? b.part : '';
-    const who = await hash((req.headers.get('cf-connecting-ip') || '?') + Math.floor(Date.now() / 864e5) + 'falcons'), no = await env.GATE.get(env.GATE.idFromName('all')).take(who, { minute: +env.PER_MINUTE || 8, person: +env.PER_PERSON || 80, day: +env.PER_DAY || 1500 });
+    const who = await hash((req.headers.get('cf-connecting-ip') || '?') + Math.floor(Date.now() / 864e5) + 'falcons'), no = await env.GATE.get(env.GATE.idFromName('all')).take(who, { minute: +env.PER_MINUTE || 30, person: +env.PER_PERSON || 400, day: +env.PER_DAY || 1500 });
     if (no) return json({ msg: no === 'slow' ? 'That was quick! Please wait a minute. This answer is from the car notes.' : 'The AI has answered enough for today, so this is from the car notes.' }, 429, cors);
 
     // earlier questions, always visitor first and then in turns

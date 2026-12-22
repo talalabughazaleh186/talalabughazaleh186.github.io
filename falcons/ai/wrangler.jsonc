@@ -8,14 +8,14 @@
   "rules": [{ "type": "Text", "globs": ["**/*.txt"], "fallthrough": true }],
   "durable_objects": { "bindings": [{ "name": "GATE", "class_name": "Gate" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Gate"] }],
-  // SITES: the pages that may ask. PER_...: how many questions are allowed.
+  // SITES: the pages that may ask. PER_MINUTE and PER_PERSON: questions from one internet connection (a whole campus can share one). PER_DAY: everyone together.
   "vars": {
     "SITES": "https://talalabughazaleh186.github.io",
     "NOTES_URL": "https://talalabughazaleh186.github.io/falcons/notes.txt",
     "MODEL": "claude-haiku-5-5",
     "EFFORT": "medium",
-    "PER_MINUTE": "8",
-    "PER_PERSON": "80",
+    "PER_MINUTE": "30",
+    "PER_PERSON": "400",
     "PER_DAY": "1500"
   },
   "observability": { "enabled": true }
