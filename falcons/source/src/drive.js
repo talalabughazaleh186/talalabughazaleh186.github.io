@@ -63,6 +63,7 @@ export class Drive {
   addBump() { const s = this.s + Math.max(3.2, 1.4 + this.v * 0.75), p = this.T.at(s); this.bump = { s: ((s % this.T.L) + this.T.L) % this.T.L }; this.bumpMesh.position.set(p.x, -0.002, p.z); this.bumpMesh.rotation.y = -p.h; this.bumpMesh.visible = true; if (this.state === 'stop') this.go(); }
   where(s, x, z) { const t = this.T, n = t.n; let b = -1, bd = 1e9; const i0 = Math.floor(s / t.L * n); for (let k = -6; k < 14; k++) { const i = ((i0 + k) % n + n) % n, d = (t.x[i] - x) ** 2 + (t.z[i] - z) ** 2; if (d < bd) { bd = d; b = i; } } const f = (x - t.x[b]) * Math.cos(t.h[b]) + (z - t.z[b]) * Math.sin(t.h[b]); return ((t.s[b] + f) % t.L + t.L) % t.L; }
   step(dt) {
+    if (!(dt > 1e-4)) return true;
     const T = this.T, sp = SPEEDS[this.speed]; this.t += dt;
     if (this.state === 'ready') { this.wait -= dt; if (this.wait <= 0) this.state = 'drive'; }
     const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
