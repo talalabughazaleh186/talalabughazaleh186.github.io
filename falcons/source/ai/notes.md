@@ -5,6 +5,7 @@
 - The car on this page is a design on a computer. It is called draft 3. It is not built yet.
 - According to the latest updates from the team, the car will use the Team B frame. That is the frame shown on this page. (Team B is one of the groups in the chassis team that drew a frame.)
 - Plan: the design is frozen on 31 January 2027, building starts on 1 February, the car should roll on its own wheels by 15 April, and it leaves Dubai on 1 June 2027. Dates can change.
+- The frame was drawn in Autodesk Fusion. This page shows the same shapes as a 3D web page.
 - How this draft was made: some numbers from other parts of the car were not ready, so good first numbers were chosen to keep going. They can change when the team picks the real parts.
 
 # WHAT IS DECIDED AND WHAT IS NOT
@@ -32,6 +33,7 @@
 - MPa says how hard the steel is pushed inside. The limit 120 is the strength of welded steel (180) divided by 1.5, to be safe.
 - Two programs were used: Autodesk Fusion and ANSYS (Mechanical APDL). Both say the frame passes every test. The team also has its own check with 38 cases, highest 97.
 - Highest numbers, Fusion / ANSYS: hit a big bump 68 / 60. Emergency stop 94 / 98. Brake and turn 54 / 54. Fast corner 13 / 10. Battery pushed sideways in a crash 107 / 102. Battery pushed forward in a crash 113 / 88. Motor pushed sideways in a crash 66 / 71. Twist 59 / 34.
+- The highest number of all these tests is 113, with a limit of 120: the battery pushed forward in a crash, in Fusion. In ANSYS the highest is 102. Without a crash, the highest is 98, in an emergency stop.
 - The crash tests push the battery or the motor with 40 times its own weight. That number is the team's own choice. The rules for this class give no number.
 - The battery mounts failed in draft 2: 399, far over 120. In draft 3 the same test gives 107.
 - Why two programs do not give the same number: they cut the frame into small pieces in different ways. If both say the same story, the result is easier to trust.
