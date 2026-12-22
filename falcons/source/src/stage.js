@@ -17,7 +17,7 @@ function studio(dark) {                                       // room that the p
 export class Stage {
   constructor(canvas, opt = {}) {
     this.canvas = canvas; this.low = !!opt.low; this.dark = !!opt.dark; this.k = opt.scale || 1; this.ao = true; this.mv = this.low ? 0.8 : 0.85;
-    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep });
+    const at = { alpha: !!opt.alpha, depth: false, stencil: false, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep, desynchronized: !!opt.ds }, context = canvas.getContext('webgl2', at); if (!context) throw new Error('no WebGL2'); const r = this.r = new THREE.WebGLRenderer({ canvas, context, ...at });
     r.toneMapping = THREE.NoToneMapping; r.toneMappingExposure = 1.0; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(27, 1, 0.05, 60);
     const key = this.key = new THREE.DirectionalLight(0xffffff, 2.3); this.keyPos = new THREE.Vector3(1.7, 4.6, 2.3); key.position.copy(this.keyPos); key.castShadow = true; const s = key.shadow; s.mapSize.set(this.low ? 1024 : 2048, this.low ? 1024 : 2048); Object.assign(s.camera, { left: -1.75, right: 1.75, top: 1.6, bottom: -1.6, near: 0.5, far: 11 }); s.radius = 3; s.bias = -0.0005; s.normalBias = 0.009; this.scene.add(key, key.target); key.target.position.set(0, 0.25, 0);
