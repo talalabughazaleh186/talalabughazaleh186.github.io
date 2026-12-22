@@ -184,7 +184,7 @@ const clock = []; const tick = n => clock.push([n, Math.round(performance.now())
 async function start() {
   tick('script');
   for (const [m, n] of MODES) $('#modes').append(h('button', { type: 'button', 'data-m': m, 'aria-pressed': String(m === 'look'), onclick: () => setMode(m) }, icon(m), h('span', {}, n)));
-  chat = new Chat({ log: $('#log'), form: $('#askForm'), input: $('#ask'), sugg: $('#sugg'), state: $('#aiState'), context: () => S.part || '', onPart: id => { if (innerWidth <= 980) closeChat(); select(id); } });
+  chat = new Chat({ log: $('#log'), form: $('#askForm'), input: $('#ask'), sugg: $('#sugg'), state: $('#aiState'), context: () => S.part || '', onPart: (id, auto) => { if (innerWidth <= 980) { if (auto) return false; closeChat(); } select(id); return true; } });
   $('#bTheme').onclick = () => setDark(root.dataset.theme !== 'dark'); $('#bList').onclick = () => list.hidden ? openList() : closeList(); $('#bTour').onclick = () => tour(0); $('#bAsk').onclick = openChat; $('#bChatX').onclick = closeChat; addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (chatEl.classList.contains('open')) closeChat(); else if (!list.hidden) closeList(); else if (!card.hidden) closeCard(); });
   hint.textContent = touch ? 'Drag to turn. Press a part.' : 'Drag to turn. Scroll to zoom. Press a part to see what it does.'; const dark = root.dataset.theme === 'dark'; setDark(dark);
   await Promise.race([Promise.all(['800 20px "Barlow Condensed"', '600 20px "Barlow Condensed"', '400 16px "Barlow"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => { }); await new Promise(r => setTimeout(r, 30));
