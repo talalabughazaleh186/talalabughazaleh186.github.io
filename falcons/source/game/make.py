@@ -61,6 +61,9 @@ swap("  if(i>0&&fps<min) setTier(TIERS[Math.max(0,i-(fps<min*.5&&i>1?2:1))]);",
      "  if(i>0&&fps<min) setTier(TIERS[Math.max(0,i-(fps<min*.5&&i>1?2:1))]);")
 swap("function setTier(q,trial){", "function setRes(r){ RES=Math.round(r*10)/10; CFG.autoRes=RES; saveCfg(); pixelRatio=Math.min(dpr,Qp.pr)*CFG.scale*RES; renderer.setPixelRatio(pixelRatio); lastSize=''; resize(); autoQ.warm=2.5; autoQ.n=0; autoQ.t=0; autoQ.fast=0; }\nfunction setTier(q,trial){")
 swap("fetch(SKYDEF[name].f).then(r=>r.ok?r.text():null).then(t=>{ if(!t) return; ", "fetch(SKYDEF[name].f).then(r=>r.ok?r.text():null).then(t=>{ if(!t) return; autoQ.warm=Math.min(autoQ.warm,-2); autoQ.n=0; autoQ.t=0; ")
+# a slow moment (a hot laptop, another program) must not lower the quality for ever: every visit starts again from the guess for this graphics chip
+swap("function autoTier(){ if(TIERS.includes(CFG.autoTier)) return CFG.autoTier; return coarse||(/Intel|Mali|Adreno|PowerVR|llvmpipe|SwiftShader|Basic Render/i.test(GPU)&&!/Arc/i.test(GPU))?'lite':'high'; }",
+     "function autoTier(){ const guess=coarse||(/Intel|Mali|Adreno|PowerVR|llvmpipe|SwiftShader|Basic Render/i.test(GPU)&&!/Arc/i.test(GPU))?'lite':'high'; return TIERS.indexOf(CFG.autoTier)>=TIERS.indexOf(guess)?CFG.autoTier:guess; }")
 swap("$('loading').hidden=true; toTitle(); loadSkies(); loadPhotoTextures();", "$('loading').hidden=true; toTitle(); loadSkies(); loadPhotoTextures(); autoQ.warm=-5; autoQ.n=0; autoQ.t=0;")
 
 # 6. the 3D library comes from our own folder, so the game does not need another website to start

@@ -415,7 +415,7 @@ const QUAL={   // pr: pixels per CSS pixel · soft: 16-tap shadow filter (else 4
    then the main loop moves it down or up by measured frame rate. Lite keeps shadows, sky light and the picture effects and saves on pixels instead. */
 const TIERS=['low','mini','lite','medium','high'];
 let GPU=''; try{ const pc=document.createElement('canvas'), pg=pc.getContext('webgl2')||pc.getContext('webgl'); if(pg){ const e=pg.getExtension('WEBGL_debug_renderer_info'); GPU=String(e?pg.getParameter(e.UNMASKED_RENDERER_WEBGL):pg.getParameter(pg.RENDERER)); const lc=pg.getExtension('WEBGL_lose_context'); if(lc) lc.loseContext(); } }catch(e){}
-function autoTier(){ if(TIERS.includes(CFG.autoTier)) return CFG.autoTier; return coarse||(/Intel|Mali|Adreno|PowerVR|llvmpipe|SwiftShader|Basic Render/i.test(GPU)&&!/Arc/i.test(GPU))?'lite':'high'; }
+function autoTier(){ const guess=coarse||(/Intel|Mali|Adreno|PowerVR|llvmpipe|SwiftShader|Basic Render/i.test(GPU)&&!/Arc/i.test(GPU))?'lite':'high'; return TIERS.indexOf(CFG.autoTier)>=TIERS.indexOf(guess)?CFG.autoTier:guess; }
 let qName=CFG.quality==='auto'?autoTier():CFG.quality;
 let Qp=QUAL[qName]||QUAL.high;
 
