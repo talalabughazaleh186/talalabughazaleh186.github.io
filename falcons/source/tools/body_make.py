@@ -130,7 +130,7 @@ for part, name, P in PANELS:
         out.append((name, part, m, np.concatenate(VV), np.concatenate(NN), np.concatenate(TT)))
 
 if LOW:                                                               # one dark shell just under the panels, so the gaps and holes look dark
-    Vi, ti = mesh(strip(X0 + 6, X4 - 6, lambda x: -edge(x) + 8, lambda x: edge(x) - 8).simplify(0.3), None, 60.0, ROUGH); Xi, Ni = S.pn(Vi[:, 0], Vi[:, 1]); wi = np.cross(Xi[ti[:, 1]] - Xi[ti[:, 0]], Xi[ti[:, 2]] - Xi[ti[:, 0]]); f = (wi * Ni[ti[:, 0]]).sum(1) < 0; ti[f] = ti[f][:, ::-1]; out.append(('core', 'core', 'inside', Xi - Ni * 9, Ni, ti))
+    Vi, ti = mesh(strip(X0 - 28, X4 - 6, lambda x: -edge(x) + 8, lambda x: edge(x) - 8).simplify(0.3), None, 60.0, ROUGH); Xi, Ni = S.pn(Vi[:, 0], Vi[:, 1]); wi = np.cross(Xi[ti[:, 1]] - Xi[ti[:, 0]], Xi[ti[:, 2]] - Xi[ti[:, 0]]); f = (wi * Ni[ti[:, 0]]).sum(1) < 0; ti[f] = ti[f][:, ::-1]; out.append(('core', 'core', 'inside', Xi - Ni * 9, Ni, ti))
 # ---------------------------------------------------------------- quick release screws along the seams
 screws = []
 def along(name, line, every, start=0.0, end=0.0):

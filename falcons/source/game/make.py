@@ -101,17 +101,25 @@ s = s[:i] + """  // ---- frame draft 3 with its body, wheels and suspension: the
   assiMat=B({color:0x2a2d31}); tsalMat=B({color:0x0f3a18}); brakeMat=B({color:0x4a0d10});
   const tyreT=drawTex(2048,128,(c,w,h)=>{ c.clearRect(0,0,w,h); c.textBaseline='middle'; c.textAlign='center'; const put=(t,u,z,col)=>{ c.save(); c.translate(u*w,h*.477); c.rotate(PI); c.font='800 '+z+'px '+DISPLAY; c.fillStyle=col; c.fillText(t,0,0); c.restore(); };
     for(const o of [0,.5]){ put('UBFALCONS',.13+o,96,'#e9e9e9'); put('18.0 x 6.0-10',.375+o,52,'#c9cacb'); } },true);
-  const CM={coatred:red,coatblue:blue,coatnavy:navy,shell,lampblue:assiMat,lampgreen:tsalMat,tyretext:std({map:tyreT,transparent:true,roughness:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})};
-  const matOf=k=>{ if(!CM[k]){ const q=D3.mats[k]; CM[k]=q[3]>.4?phys({color:q[0],roughness:q[1],metalness:q[2],clearcoat:q[3],clearcoatRoughness:.12}):std({color:q[0],roughness:q[1],metalness:q[2]}); } return CM[k]; };
-  const GEO={}; for(const [g,k,nv,nt,W] of D3.head){ const c=[]; for(let j=0;j<W;j++){ const a=new Float32Array(nv); let v=0; for(let i=0;i<nv;i++) a[i]=v+=num(); c.push(a); }
-    const Pp=new Float32Array(nv*3), Nn=new Float32Array(nv*3), Uu=new Float32Array(nv*2), I=new (nv>65535?Uint32Array:Uint16Array)(nt*3); for(let i=0;i<nv;i++){ const l=Math.hypot(c[3][i],c[4][i],c[5][i])||1; for(let j=0;j<3;j++){ Pp[i*3+j]=c[j][i]/1e4; Nn[i*3+j]=c[3+j][i]/l; } if(W>6){ Uu[i*2]=c[6][i]/4000; Uu[i*2+1]=c[7][i]/4000; } }
-    { let v=0; for(let i=0;i<nt*3;i++) I[i]=v+=num(); } const q=new T.BufferGeometry(); q.setAttribute('position',new T.BufferAttribute(Pp,3)); q.setAttribute('normal',new T.BufferAttribute(Nn,3)); q.setAttribute('uv',new T.BufferAttribute(Uu,2)); q.setIndex(new T.BufferAttribute(I,1)); (GEO[g]=GEO[g]||[]).push([q,k]); }
-  const hang=(g,parent)=>GEO[g].forEach(([q,k])=>mesh(q,matOf(k),0,0,0,parent,{cast:!/tyretext|lamp|lens/.test(k)}));
-  hang('fix',bodyG); hang('body',bodyG);
+  // few pieces to draw: everything that hangs together and shines alike becomes one shape, with its colours in the corners of the triangles
+  const LOOK={paint:['coatred','coatblue','coatnavy','shell','ink','navy','red','blue'],dull:['graphite','black','boot','rubber','inside','lens','caliper'],metal:['alu','zinc','steel','disc','sheet','rim']}, SLOT={coatred:0,coatblue:1,coatnavy:2,shell:3};
+  const plain=coarse||/^(low|mini|lite)$/.test(qName), LM={paint:plain?std({color:0xffffff,vertexColors:true,roughness:.3,metalness:0}):phys({color:0xffffff,vertexColors:true,roughness:.36,metalness:0,clearcoat:.8,clearcoatRoughness:.08}),dull:std({color:0xffffff,vertexColors:true,roughness:.66,metalness:.12}),metal:std({color:0xffffff,vertexColors:true,roughness:.36,metalness:.9}),
+    lampblue:assiMat,lampgreen:tsalMat,tyretext:std({map:tyreT,transparent:true,roughness:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})};
+  M.livery=[]; const GEO={}, kind=k=>Object.keys(LOOK).find(n=>LOOK[n].includes(k))||k;
+  for(const [g,k,nv,nt,W] of D3.head){ const c=[]; for(let j=0;j<W;j++){ const a=new Float32Array(nv); let v=0; for(let i=0;i<nv;i++) a[i]=v+=num(); c.push(a); } const I=new Uint32Array(nt*3); { let v=0; for(let i=0;i<nt*3;i++) I[i]=v+=num(); }
+    const node=g==='fix'?'body':g, q=((GEO[node]=GEO[node]||{})[kind(k)]=GEO[node][kind(k)]||[]); q.push({k,nv,c,I,W}); }
+  const join=(list,at)=>{ let n=0, m=0; list.forEach(q=>{ n+=q.nv; m+=q.I.length; }); const Pp=new Float32Array(n*3), Nn=new Float32Array(n*3), Uu=new Float32Array(n*2), Cc=new Float32Array(n*3), I=new Uint32Array(m), col=new T.Color(), slots=[]; let o=0, e=0;
+    list.forEach(q=>{ col.set(D3.mats[q.k]?D3.mats[q.k][0]:0xffffff).convertSRGBToLinear(); const d=q.at||[0,0,0]; for(let i=0;i<q.nv;i++){ const l=Math.hypot(q.c[3][i],q.c[4][i],q.c[5][i])||1, u=o+i; for(let j=0;j<3;j++){ Pp[u*3+j]=q.c[j][i]/1e4+d[j]; Nn[u*3+j]=q.c[3+j][i]/l; } if(q.W>6){ Uu[u*2]=q.c[6][i]/4000; Uu[u*2+1]=q.c[7][i]/4000; } Cc[u*3]=col.r; Cc[u*3+1]=col.g; Cc[u*3+2]=col.b; }
+      if(SLOT[q.k]!==undefined) slots.push([o,o+q.nv,SLOT[q.k]]); for(let i=0;i<q.I.length;i++) I[e+i]=q.I[i]+o; o+=q.nv; e+=q.I.length; });
+    const h=new T.BufferGeometry(); h.setAttribute('position',new T.BufferAttribute(Pp,3)); h.setAttribute('normal',new T.BufferAttribute(Nn,3)); h.setAttribute('uv',new T.BufferAttribute(Uu,2)); h.setAttribute('color',new T.BufferAttribute(Cc,3)); h.setIndex(new T.BufferAttribute(I,1)); slots.forEach(t=>M.livery.push([h.attributes.color,...t])); return h; };
+  const hang=(g,parent,all)=>{ for(const k in GEO[g]) if(!all) mesh(join(GEO[g][k]),LM[k],0,0,0,parent,{cast:!/tyretext|lamp/.test(k)}); if(all) mesh(join(Object.values(GEO[g]).flat()),LM[all],0,0,0,parent); };
+  hang('body',bodyG); setLivery(CFG.livery);
+  // the see-through cars of the race: one single shape each
+  { const W4=[], put=(g,at)=>{ for(const k of ['paint','dull','metal']) (GEO[g][k]||[]).forEach(q=>{ if(!/inside|zinc|lens/.test(q.k)) W4.push(Object.assign({},q,{at})); }); }; const keep=M.livery; M.livery=[]; put('body',[0,0,0]); for(const ax of [0,1]) for(const t of [-1,1]) put('wheel'+(t<0?'L':'R'),[ax?0:1.53,.225,t*.61]); M.ghostGeo=join(W4); M.livery=keep; }
   // wheels: front ones steer, all four turn. The tie rods follow the rack
-  const tieG=new T.CylinderGeometry(.008,.008,1,8), RK=D3.points.rack, AR=D3.points.arm;
-  for(const ax of [0,1]) for(const s of [-1,1]){ const C=v(ax?0:1.53,.225,s*.61), sg=new T.Group(), wm=new T.Group(), lr=s<0?'L':'R'; sg.position.copy(C); carG.add(sg); sg.add(wm); hang((ax?'hubR':'hubF')+lr,sg); hang('wheel'+lr,wm); wheels.push(wm);
-    if(ax===0){ steerG.push(sg); const m=new T.Mesh(tieG,matOf('alu')), T0=v(RK[0],RK[1],s*RK[2]), arm=v(AR[0],AR[1],s*AR[2]); m.castShadow=true; carG.add(m); tieRods.push({m,inner:T0,arm,C,a:new T.Vector3(),b:new T.Vector3()}); setSeg(m,T0,C.clone().add(arm)); } }
+  const tieG=new T.CylinderGeometry(.008,.008,1,8), tieM=std({color:0xcfd3d7,roughness:.34,metalness:.9}), RK=D3.points.rack, AR=D3.points.arm;
+  for(const ax of [0,1]) for(const s of [-1,1]){ const C=v(ax?0:1.53,.225,s*.61), sg=new T.Group(), wm=new T.Group(), lr=s<0?'L':'R'; sg.position.copy(C); carG.add(sg); sg.add(wm); hang((ax?'hubR':'hubF')+lr,sg,'metal'); hang('wheel'+lr,wm); wheels.push(wm);
+    if(ax===0){ steerG.push(sg); const m=new T.Mesh(tieG,tieM), T0=v(RK[0],RK[1],s*RK[2]), arm=v(AR[0],AR[1],s*AR[2]); m.castShadow=true; carG.add(m); tieRods.push({m,inner:T0,arm,C,a:new T.Vector3(),b:new T.Vector3()}); setSeg(m,T0,C.clone().add(arm)); } }
   { const t=drawTex(1024,205,(c,w,h)=>{ c.clearRect(0,0,w,h); c.textBaseline='middle'; c.font='800 182px '+DISPLAY; const a=c.measureText('UB').width, b=c.measureText('FALCONS').width, x=(w-a-b)/2; c.fillStyle='#e4000f'; c.fillText('UB',x,h*.54); c.fillStyle='#2484c6'; c.fillText('FALCONS',x+a,h*.54); },false);
     mesh(new T.PlaneGeometry(.33,.066).rotateY(-PI/2),std({map:t,transparent:true,roughness:.5,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),-.1686,.236,0,bodyG,{cast:false}); }
   // only in the game: a brake light on the back plate, a strip of light under the camera and a lamp in the nose for the night
@@ -120,11 +128,12 @@ s = s[:i] + """  // ---- frame draft 3 with its body, wheels and suspension: the
   M.headLight=new T.SpotLight(0xfff4e0,0,60,.55,.55,1.2); M.headLight.position.set(2.3,.42,0); M.headLight.target.position.set(12,-.4,0); carG.add(M.headLight); carG.add(M.headLight.target);
 """ + s[j:]
 i = s.index("  const carbonT=(()=>{"); j = s.index("  carG.add(bodyG);\n", i); s = s[:i] + s[j:]                                            # the old car's materials are not needed any more
-swap("M.livery={red,blue,navy}; setLivery(CFG.livery);", "const shell=phys({color:0xdfe3e6,roughness:.36,metalness:0,clearcoat:.8,clearcoatRoughness:.08}); M.livery={red,blue,navy,shell}; setLivery(CFG.livery);")
+i = s.index("  // ---- materials ----\n"); j = s.index("  const D3=window.CAR3D", i); s = s[:i] + "  carG.add(bodyG);\n  // ---- frame draft 3 with its body, wheels and suspension: the triangles come from the 3D page (car3d.js) ----\n" + s[j:]
 swap("const LIVERIES={falcons:[0xc8141d,0x1f6fc0,0x111a28],midnight:[0x0e1520,0xe3262f,0x1f6fc0],desert:[0xa87419,0x111a28,0x2b2f36],arctic:[0xeceef1,0xc8141d,0x1f6fc0]};",
      "const LIVERIES={falcons:[0xc8141d,0x1f6fc0,0x111a28,0xdfe3e6],midnight:[0xe3262f,0x2f86d8,0x080c13,0x1b2532],desert:[0xa87419,0x33383f,0x1c2027,0xe3cfa6],arctic:[0x8fa6bd,0x1f6fc0,0x24384f,0xf2f6f9]};")
 swap("/* liveries: nose and hood, stripe and springs, side panels */", "/* liveries: lower stripe, upper stripe, floor and tail, the rest of the body */")
-swap("V.navy.color.set(L[2]).convertSRGBToLinear(); }", "V.navy.color.set(L[2]).convertSRGBToLinear(); if(V.shell) V.shell.color.set(L[3]).convertSRGBToLinear(); }")
+i = s.index("function setLivery(n){"); j = s.index("\n", i); s = s[:i] + "function setLivery(n){ const L=LIVERIES[n]||LIVERIES.falcons, c=new T.Color(); if(!M.livery) return; M.livery.forEach(([at,a,b,k])=>{ c.set(L[k]).convertSRGBToLinear(); for(let i=a;i<b;i++) at.setXYZ(i,c.r,c.g,c.b); at.needsUpdate=true; }); }" + s[j:]
+i = s.index("function ghostCar(col,op,label,css){"); j = s.index("  if(label){", i); s = s[:i] + "function ghostCar(col,op,label,css){ const g=new T.Group(), gm=ghostMat(col,op), b=new T.Mesh(M.ghostGeo,gm); b.castShadow=b.receiveShadow=false; g.add(b);\n" + s[j:]
 swap("const CAM_EYE=new T.Vector3(.85,1.05,0);", "const CAM_EYE=new T.Vector3(.84,.955,0);")
 swap("wheels[0].rotation.z=wheels[1].rotation.z=-car.wheelA; wheels[2].rotation.z=wheels[3].rotation.z=-car.wheelAR;", "wheels[0].rotation.z=wheels[1].rotation.z=-car.wheelA*VEH.R/.225; wheels[2].rotation.z=wheels[3].rotation.z=-car.wheelAR*VEH.R/.225;")
 i = s.index("const CARSPEC=["); j = s.index("]];", i) + 3
