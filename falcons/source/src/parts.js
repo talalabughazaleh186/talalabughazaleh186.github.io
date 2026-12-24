@@ -1,14 +1,21 @@
 // Every part you can press: its name, what it is and what it does, in simple words.
 export const GROUPS = [
-  ['frame', 'Frame'], ['wheels', 'Wheels and suspension'], ['steer', 'Steering and brakes'],
+  ['body', 'Body'], ['frame', 'Frame'], ['wheels', 'Wheels and suspension'], ['steer', 'Steering and brakes'],
   ['drive', 'Motor and chain'], ['power', 'Battery and power'], ['brain', 'Computer and sensors']
 ];
 
 const NOT_FINAL = 'Not final. The team has not picked the real one yet, so this is a stand-in.';
+const FIRST = 'This is a first idea. The body of the real car is not designed yet, so the shape and the colours can change.';
 const R = [0.86, 0.42, 0.95], RB = [-0.9, 0.45, 0.95], LF = [0.86, 0.42, -0.95], TOP = [0.25, 1, 0.55], SIDE = [0.15, 0.3, 1], BACK = [-1, 0.35, 0.35], FRONT = [1, 0.4, 0.35];
 
 // n name, aka the name the team uses, g group, is, does, f facts, note, v where to look from, ask a question people may have, a the short answer
 export const PARTS = {
+  // ---------------------------------------------------------------- body
+  nose: { n: 'Nose', g: 'body', is: 'The round front end of the body.', does: 'It covers the front of the frame. It is round, so nothing sharp points forward.', f: [['Rule', 'Round at the front, at least 38 mm'], ['Comes off', 'To the front']], note: FIRST, v: [1, 0.36, 0.62], ask: 'Why is the nose round?', a: 'So nothing sharp points forward if the car touches something. The rules also ask for a round front, at least 38 mm.' },
+  front_cover: { n: 'Front cover', g: 'body', is: 'The thin panel on top, right behind the nose.', does: 'It covers the steering, the computer and the brake parts. The red rockers come out through two openings.', f: [['Comes off', 'Straight up'], ['Under it', 'Computer, steering, brakes']], note: FIRST, v: [0.75, 0.75, 0.6], ask: 'What is under the front cover?', a: 'The computer, the steering, the brake pump and the box for the remote stop.' },
+  battery_cover: { n: 'Battery cover', g: 'body', is: 'The panel on top in the middle, in front of the hoop.', does: 'It covers the battery. It comes off by itself, so the team can reach the battery fast.', f: [['Comes off', 'Straight up'], ['Under it', 'The battery']], note: FIRST, v: [0.6, 0.85, 0.7], ask: 'Why does the battery have its own cover?', a: 'So the team can reach the battery fast. They lift one panel off, and the rest of the body stays on.' },
+  rear_cover: { n: 'Rear cover', g: 'body', is: 'The panel on top behind the hoop.', does: 'It covers the motor and the chain, so nobody can touch them. The slots let the hot air out.', f: [['Comes off', 'Straight up'], ['Air slots', '8, four on each side']], note: FIRST, v: [-0.8, 0.75, 0.75], ask: 'What are the slots in the rear cover for?', a: 'The motor gets warm when it works. The slots let the hot air out.' },
+  side_panel: { n: 'Side panels', g: 'body', is: 'Thin panels on both sides of the car.', does: 'They keep stones and water away from the battery and the wires. The wheel arms go through small openings.', f: [['How many', '6, three on each side'], ['Weight', 'About 6 kg for the whole body (guess)']], note: FIRST, v: [0.3, 0.3, 1], ask: 'What is the body made of?', a: 'That is not decided yet. Small race cars often use glass fibre or carbon fibre, because both are light and strong.' },
   // ---------------------------------------------------------------- frame
   rails: { n: 'Long rails', g: 'frame', is: 'The long steel tubes that run from the front of the car to the back.', does: 'They are the spine of the car. Everything else hangs on them.', f: [['Tube', '25.4 mm wide'], ['Whole frame', '85 tubes and one hoop, 29.8 kg']], v: R, ask: 'Why is the frame made of tubes?', a: 'A tube is empty inside, so it is light. But it bends much less than a solid bar of the same weight.' },
   uprights: { n: 'Frame posts', aka: 'uprights', g: 'frame', is: 'Short steel tubes that stand between the bottom rails and the top rails.', does: 'They keep the top and the bottom apart. The wheel arms bolt on to them, so some posts are extra thick.', f: [['Tube', '25.4 mm wide'], ['Wall', '1.2 mm, or 2.4 mm where the push is big']], v: R, ask: 'Why are some posts thicker?', a: 'The wheel arms and the battery push hardest on those posts. The tests showed they need more steel, so their wall is 2.4 mm and not 1.2 mm.' },
@@ -79,9 +86,10 @@ export const PARTS = {
 for (const [id, p] of Object.entries(PARTS)) p.id = id;
 export const ORDER = Object.keys(PARTS);
 
-// The guided tour: eight stops that explain the whole car.
+// The guided tour: ten stops that explain the whole car.
 export const TOUR = [
   { id: null, h: 'Meet the car', t: 'This is a small electric race car. Nobody sits in it. It finds its own way between cones.' },
+  { id: 'side_panel', h: 'The body', t: 'Thin panels keep stones and water out. This shape is a first idea, the real one comes later.' },
   { id: 'rails', h: 'The frame', t: 'Steel tubes welded into triangles. Light, but strong. It holds everything together.' },
   { id: 'low_arm', h: 'The wheel arms', t: 'Each wheel hangs on two V shaped arms, so it can move over bumps.' },
   { id: 'damper', h: 'Springs and dampers', t: 'The spring carries the car. The damper stops the bouncing.' },

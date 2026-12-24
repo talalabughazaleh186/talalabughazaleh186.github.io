@@ -138,6 +138,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:26px;background:var(--red)
 .scale i{height:12px;display:block}
 
 @media (min-width:761px){.mode-strength #tray{justify-self:end;margin-right:20px}}
+@media (min-width:1300px){.mode-look #tray{position:absolute;left:calc(50% + 280px);bottom:0}.mode-look #tray>*{min-height:54px}}
 
 
 /* the Drive area: the campus game runs in its own frame, and the bar of the page sits under it */
@@ -223,7 +224,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:26px;background:var(--red)
   input[type=range]{width:100%;min-width:120px}
   .slide{width:100%}
   .scale{grid-template-columns:auto 1fr auto!important}
-  .mode-apart #bAsk,.mode-strength #bAsk{bottom:calc(134px + var(--sb))}
+  .mode-look #bAsk,.mode-apart #bAsk,.mode-strength #bAsk{bottom:calc(134px + var(--sb))}
 }
 @media (max-height:620px) and (min-width:761px){#card,#list,#tests{top:calc(84px + var(--st));max-height:calc(100% - 84px - 88px)}#hint{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

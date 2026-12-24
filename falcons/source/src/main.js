@@ -23,7 +23,7 @@ const chip = (() => { try { const g = document.createElement('canvas').getContex
 const small = /Intel/i.test(chip) && !/Arc/i.test(chip), direct = small && /Windows/.test(navigator.userAgent) && /Chrome\//.test(navigator.userAgent);      // built-in laptop graphics: lighter picture while moving, and the shortest way to the screen
 const canvas = $('#gl'), view = $('#view'), card = $('#card'), list = $('#list'), tests = $('#tests'), tray = $('#tray'), tip = $('#tip'), hint = $('#hint'), chatEl = $('#chat');
 const HOME = V3(0.66, 0.27, 0.66).normalize(), FRAME = new Set(ORDER.filter(id => PARTS[id].g === 'frame' && !/mount|plate|jack/.test(id)));
-const S = { mode: 'look', part: null, side: '', tour: -1, boom: 0, boomTo: 0, boomV: 0, moved: false, test: 'side', busy: 0 };
+const S = { mode: 'look', part: null, side: '', tour: -1, body: true, boom: 0, boomB: 0, boomTo: 0, boomV: 0, moved: false, test: 'side', busy: 0 };
 let stage, car, floor, glass, game, strength, chat, flight = null, fade = null, ready = false;
 
 // ------------------------------------------------------------------ camera
@@ -42,26 +42,38 @@ function stepFlight(dt) {
   c.target.lerpVectors(f.t0, f.t1, k); stage.cam.position.setFromSpherical(s).add(c.target); stage.cam.lookAt(c.target); stage.off = [lerp(f.h0[0], f.h1[0], k), lerp(f.h0[1], f.h1[1], k)]; stage.dirty = true; stage.n = 0; if (k >= 1) flight = null; return true;
 }
 function home(dur = 1, dir = HOME) {
-  const b = S.boomTo;
-  fly({ tgt: V3(0, lerp(0.36, 0.78, b), 0), dir: S.moved ? null : dir, dist: clamp(distFor(lerp(1.46, 2.15, b), lerp(0.8, 1.2, b)), 1.4, 13), again: () => home(0, dir) }, dur);
+  const b = S.boomTo, on = S.body;                             // with the body on the car is a little longer in front, and the lifted shell needs more room above
+  fly({ tgt: V3(on ? 0.09 * (1 - b) : 0, lerp(0.36, on ? 0.98 : 0.78, b), 0), dir: S.moved ? null : dir, dist: clamp(distFor(lerp(on ? 1.5 : 1.46, 2.15, b), lerp(0.8, on ? 1.32 : 1.2, b)), 1.4, 13), again: () => home(0, dir) }, dur);
 }
 function boxOf(units) {
-  const b = new THREE.Box3(), t = new THREE.Box3(), way = S.boom !== S.boomTo; if (way) car.place(ease(S.boomTo)); car.root.updateMatrixWorld(true); for (const u of units) for (const m of u.meshes) { if (m.isInstancedMesh) { if (!m.boundingBox) m.computeBoundingBox(); t.copy(m.boundingBox); } else { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); t.copy(m.geometry.boundingBox); } b.union(t.applyMatrix4(m.matrixWorld)); } if (way) car.place(ease(S.boom)); return b;
+  const b = new THREE.Box3(), t = new THREE.Box3(), way = S.boom !== S.boomTo; if (way) car.place(ease(S.boomTo)); car.root.updateMatrixWorld(true); for (const u of units) for (const m of u.meshes) { if (m.isInstancedMesh) { if (!m.boundingBox) m.computeBoundingBox(); t.copy(m.boundingBox); } else { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); t.copy(m.geometry.boundingBox); } b.union(t.applyMatrix4(m.matrixWorld)); } if (way) car.place(ease(S.boom), ease(S.boomB)); return b;
 }
 function unitsOf(id, side) { const all = car.units.filter(u => u.part === id); if (!all.some(u => u.side)) return all; const s = side || (all.some(u => u.side === 'front right') ? 'front right' : 'rear right'); const one = all.filter(u => u.side === s); return one.length ? one : all; }
 function lookAt(id, side, nice, dur = 1) {
-  const units = unitsOf(id, side), b = boxOf(units), c = b.getCenter(V3()), r = b.getSize(V3()).length() / 2, s = units[0].side; let dir = null;
+  const units = id === 'side_panel' && S.tour >= 0 ? car.units.filter(u => u.body) : unitsOf(id, side), b = boxOf(units), c = b.getCenter(V3()), r = b.getSize(V3()).length() / 2, s = units[0].side; let dir = null;
   if (nice) { dir = V3(...PARTS[id].v); if (s) { if (/left/.test(s)) dir.z *= -1; if (/rear/.test(s) && dir.x > 0) dir.x *= -1; } } const far = distFor(1.4, 0.8);
   fly({ tgt: c, dir, dist: clamp(distFor(r * 1.5 + 0.16, r * 1.25 + 0.14), 0.95, Math.max(1, far)), again: () => lookAt(id, side, nice, 0) }, dur);
 }
 
 // ------------------------------------------------------------------ glass
 function seeThrough(keep, thin = 1) {
-  const was = glass.on; glass.g.value = thin; if (!keep && !was) return; stage.poke(true);
+  endBody(); const was = glass.on; glass.g.value = thin; if (!keep && !was) return; stage.poke(true);
   if (keep) { glass.set(keep); fade = { from: was ? 0.35 : 1, to: 0, t: 0, d: 0.42 }; glass.k.value = fade.from; } else fade = { from: glass.k.value, to: 1, t: 0, d: 0.26, end: () => { glass.set(null); stage.poke(true); } };
   if (calm()) fade.d = 0.001;
 }
 function under() { const g = glass.on ? 1 - glass.k.value : 0, b = Math.min(1, S.boom * 1.7); stage.blob.material.uniforms.k.value = (stage.dark ? 1 : 0.8) * (1 - b) * (1 - 0.72 * g); floor.fade((1 - b) * (1 - 0.62 * g)); }   // shade and drawing under the car
+// ------------------------------------------------------------------ body on and off
+const lifting = { t: 1, on: true };
+function setBody(on, quick) {                                   // the panels slide off and fade, or come back
+  if (on === S.body) return; endBody(); S.body = on; bodyTray(); if (quick || calm() || glass.on || S.mode !== 'look') { glass.body = on; glass.set(glass.keep); stage.poke(true); if (!glass.on) home(0.8); return; }
+  glass.body = true; lifting.on = on; lifting.t = 0; stepBody(0); home(1); hint.classList.add('off');
+}
+function stepBody(dt) {
+  const l = lifting; if (l.t >= 1) return false; l.t = Math.min(1, l.t + dt / (l.on ? 0.95 : 0.85)); const p = l.on ? 1 - l.t : l.t, q = clamp((p - 0.3) / 0.7, 0, 1), s = q ? 2 : 1, f = m => glass.mat(m);      // p: 0 closed, 1 off
+  if (l.s !== s) { l.s = s; for (const u of car.units) if (u.body) car.show(u, s, f); } glass.k.value = 1 - q; glass.g.value = 1 - q; car.place(ease(S.boom), ease(S.boomB), p * p * (3 - 2 * p)); if (l.t >= 1) endBody(true); under(); stage.poke(true); return true;
+}
+function endBody(done) { const l = lifting; if (l.t >= 1 && !done) return; l.t = 1; l.s = 0; car.place(ease(S.boom), ease(S.boomB), 0); glass.k.value = glass.g.value = 1; glass.body = S.body; glass.set(null); stage.poke(true); }
+function bodyTray() { kids(tray, h('button', { type: 'button', id: 'bBody', onclick: () => setBody(!S.body) }, icon('body'), S.body ? 'Take the body off' : 'Put the body on')); tray.classList.add('slim'); tray.hidden = false; }
 function stepFade(dt) { if (!fade) return false; const f = fade; f.t += dt; const k = Math.min(1, f.t / f.d); glass.k.value = lerp(f.from, f.to, k * k * (3 - 2 * k)); under(); if (k >= 1) { fade = null; f.end?.(); under(); } return true; }
 
 // ------------------------------------------------------------------ parts and the card
@@ -87,7 +99,7 @@ function tour(i) {
   if (S.mode !== 'look') setMode('look', true); S.tour = i; S.part = null; closeList(); const t = TOUR[i], last = i === TOUR.length - 1;
   kids(card, h('div', { class: 'top' }, h('h2', {}, t.h), h('button', { type: 'button', class: 'x', 'aria-label': 'Stop the tour', onclick: () => closeCard() }, icon('x')), h('p', { class: 'aka' }, `Stop ${i + 1} of ${TOUR.length}`)), h('div', { class: 'cell' }, h('p', {}, t.t)),
     h('div', { class: 'acts' }, i > 0 && h('button', { type: 'button', class: 'sq', style: 'border-left:0', 'aria-label': 'Go back', onclick: () => tour(i - 1) }, icon('l')), h('button', { type: 'button', class: 'go', onclick: () => last ? closeCard() : tour(i + 1) }, last ? 'Look around yourself' : 'Next')));
-  card.hidden = false; card.scrollTop = 0; sheet(); setHash('tour'); if (t.id) { seeThrough(u => u.part === t.id || (t.id === 'rails' && FRAME.has(u.part)) || (t.id === 'low_arm' && u.part === 'up_arm') || (t.id === 'damper' && u.part === 'spring') || (t.id === 'motor' && /chain|sprocket/.test(u.part))); lookAt(t.id, '', true, 1.2); } else { seeThrough(null); S.moved = false; home(1.2); }
+  card.hidden = false; card.scrollTop = 0; sheet(); setHash('tour'); if (t.id) { seeThrough(u => u.part === t.id || (t.id === 'side_panel' && u.body) || (t.id === 'rails' && FRAME.has(u.part)) || (t.id === 'low_arm' && u.part === 'up_arm') || (t.id === 'damper' && u.part === 'spring') || (t.id === 'motor' && /chain|sprocket/.test(u.part))); lookAt(t.id, '', true, 1.2); } else { seeThrough(null); S.moved = false; home(1.2); }
 }
 function openList() {
   const q = h('input', { type: 'search', placeholder: 'Find a part', 'aria-label': 'Find a part', autocomplete: 'off' }), body = h('div');
@@ -103,15 +115,17 @@ function setMode(m, quiet) {
   if (m === S.mode) { if (m === 'look') { closeCard(); S.moved = false; home(0.9); } return; }
   const old = S.mode; S.mode = m; if (old === 'drive') { game.leave(); chat.game(false); stage.resize(); stage.poke(true); } if (old === 'strength') { strength.group.visible = false; tests.hidden = true; if (!glass.on) glass.set(null); } if (!list.hidden && old !== m) { list.hidden = true; $('#bList').setAttribute('aria-expanded', 'false'); }
   if (!card.hidden) { S.part = null; S.tour = -1; card.hidden = true; } S.moved = false; setHot(null); for (const b of $('#modes').children) b.setAttribute('aria-pressed', b.dataset.m === m); tray.hidden = true; tray.className = 'block'; hint.classList.add('off');
-  S.boomTo = m === 'apart' ? 0.85 : 0; if (m !== 'strength' && glass.on) seeThrough(null); if (S.boomTo !== S.boom) { S.boomFrom = S.boom; S.boomV = 1; S.boomT = 0; }
-  if (m === 'drive') startGame(); if (m === 'apart') apartTray(); if (m === 'strength') startStrength(); sheet(); setHash(m === 'look' ? '' : m); if (!quiet && m !== 'strength' && m !== 'drive') home(1.1, m === 'apart' ? V3(0.72, 0.3, 0.72) : HOME);
+  S.boomTo = m === 'apart' ? 0.85 : 0; if (m !== 'strength' && glass.on) seeThrough(null); else endBody(); if (S.boomTo !== S.boom) { S.boomFrom = S.boom; S.boomFromB = S.boomB; S.boomV = 1; S.boomT = 0; }
+  if (m === 'look') bodyTray(); if (m === 'drive') startGame(); if (m === 'apart') apartTray(); if (m === 'strength') startStrength(); sheet(); setHash(m === 'look' ? '' : m); if (!quiet && m !== 'strength' && m !== 'drive') home(1.1, m === 'apart' ? V3(0.72, 0.3, 0.72) : HOME);
 }
-function apartTray() { const r = h('input', { type: 'range', min: 0, max: 100, value: 85, 'aria-label': 'How far apart' }); r.oninput = () => { S.boomV = 0; S.boom = S.boomTo = r.value / 100; setBoom(); }; S.range = r; kids(tray, h('div', { class: 'slide' }, h('span', {}, 'Together'), r, h('span', {}, 'Apart'))); tray.classList.add('slim'); tray.hidden = false; }
-function setBoom() { const b = S.boom; car.place(ease(b)); under(); stage.poke(true); }
-function stepBoom(dt) { if (!S.boomV) return false; S.boomT += dt; const k = calm() ? 1 : clamp(S.boomT / (S.boomD || 1.15), 0, 1); S.boom = lerp(S.boomFrom, S.boomTo, k * k * (3 - 2 * k)); if (k >= 1) { S.boom = S.boomTo; S.boomV = 0; S.boomD = 0; } if (S.range && S.mode === 'apart') S.range.value = S.boom * 100; setBoom(); return true; }
+function apartTray() { const r = h('input', { type: 'range', min: 0, max: 100, value: 85, 'aria-label': 'How far apart' }); r.oninput = () => { S.boomV = 0; S.boom = S.boomB = S.boomTo = r.value / 100; setBoom(); }; S.range = r; kids(tray, h('div', { class: 'slide' }, h('span', {}, 'Together'), r, h('span', {}, 'Apart'))); tray.classList.add('slim'); tray.hidden = false; }
+function setBoom() { car.place(ease(S.boom), ease(S.boomB)); under(); stage.poke(true); }
+function stepBoom(dt) {                                        // the body shell goes up first and comes down last
+  if (!S.boomV) return false; S.boomT += dt; const D = S.boomD || 1.15, up = S.boomTo > S.boomFrom, w = S.body && !calm() ? 0.4 : 0, at = (from, late) => { const k = calm() ? 1 : clamp((S.boomT - late) / D, 0, 1); return lerp(from, S.boomTo, k * k * (3 - 2 * k)); };
+  S.boom = at(S.boomFrom, up ? w * 0.6 : 0); S.boomB = at(S.boomFromB, up ? 0 : w); if (calm() || S.boomT >= D + w) { S.boom = S.boomB = S.boomTo; S.boomV = 0; S.boomD = 0; } if (S.range && S.mode === 'apart') S.range.value = S.boom * 100; setBoom(); return true; }
 
 function startStrength() {
-  strength = strength || new Strength(stage); strength.arrowMat.color.set(stage.dark ? 0xf0f2f4 : 0x1c1c1c); strength.group.visible = true; seeThrough(u => FRAME.has(u.part) ? -1 : 0, 0.62); pickTest(S.test, true);
+  strength = strength || new Strength(stage); strength.arrowMat.color.set(stage.dark ? 0xf0f2f4 : 0x1c1c1c); strength.group.visible = true; seeThrough(u => u.body || FRAME.has(u.part) ? -1 : 0, 0.62); pickTest(S.test, true);
   kids(tray, h('div', { class: 'scale', 'aria-label': 'Colours from no push to the limit' }, h('span', {}, 'Easy'), h('i', { style: 'background:' + rampCss() }), h('span', {}, 'Limit')), h('button', { type: 'button', onclick: () => { strength.show(S.test); stage.poke(true); } }, 'Push again')); tray.classList.add('slim'); tray.hidden = false;
 }
 function pickTest(id, first) {
@@ -156,7 +170,7 @@ let back = null; function openChat() { if (innerWidth > 980) { return; } back = 
 function frame(now) {
   requestAnimationFrame(frame); if (S.mode === 'drive') { frame.last = now; return; }      // the game draws now, this picture rests
   const mv0 = frame.mv, raw = (now - (frame.last || now)) / 1000, dt = Math.min(0.06, raw); frame.last = now; frame.i = (frame.i || 0) + 1;
-  let mv = stepFlight(dt); mv = stepFade(dt) || mv; mv = stepBoom(dt) || mv; if (S.mode === 'strength' && strength.step(dt)) { mv = true; stage.shadowDirty = true; }
+  let mv = stepFlight(dt); mv = stepFade(dt) || mv; mv = stepBody(dt) || mv; mv = stepBoom(dt) || mv; if (S.mode === 'strength' && strength.step(dt)) { mv = true; stage.shadowDirty = true; }
   hover(now); stage.tick(mv);
   // keep it smooth: a smaller picture while things move, full size again when they rest
   if (raw > 0 && raw < 1.5 && document.visibilityState === 'visible' && frame.i > 12 && stage.n === 0 && mv0) {
@@ -172,12 +186,12 @@ async function start() {
   hint.textContent = touch ? 'Drag to turn. Press a part.' : 'Drag to turn. Scroll to zoom. Press a part to see what it does.'; const dark = root.dataset.theme === 'dark'; setDark(dark);
   await Promise.race([Promise.all(['800 20px "Barlow Condensed"', '600 20px "Barlow Condensed"', '400 16px "Barlow"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => { }); await new Promise(r => setTimeout(r, 30));
   tick('fonts'); try { const q = new URLSearchParams(location.search); stage = new Stage(canvas, { low, dark, scale: +q.get('k') || 1, keep: q.has('keep'), samples: +q.get('n') || 0, light: small || low, ds: q.has('ds') ? q.get('ds') !== '0' : direct }); } catch (e) { console.error(e); $('#wait').classList.add('no'); $('#wait').replaceChildren(h('p', { style: 'max-width:22em;padding:0 20px;text-align:center;line-height:1.35' }, 'This browser cannot show the 3D car. You can still open the list of parts and ask questions.')); $('#wait').style.zIndex = 1; $('#dock').hidden = $('#bTour').hidden = canvas.hidden = true; return; }
-  tick('light'); const lettering = makeTextures(); tick('letters'); car = buildCar(DATA, lettering, low); tick('car'); stage.scene.add(car.root); floor = buildFloor(DATA, dark); stage.scene.add(floor.group); glass = new Glass(car); glass.setDark(dark); stage.key.layers.enable(1); stage.amb.layers.enable(1); lamps(); pointers();
+  tick('light'); const lettering = makeTextures(); tick('letters'); car = buildCar(DATA, lettering, low); tick('car'); stage.scene.add(car.root); floor = buildFloor(DATA, dark); stage.scene.add(floor.group); glass = new Glass(car); glass.setDark(dark); bodyTray(); sheet(); stage.key.layers.enable(1); stage.amb.layers.enable(1); lamps(); pointers();
   new ResizeObserver(() => { stage.resize(); const f = S.frame; if (!S.moved && f && !flight) f(); else { const r = free(); stage.shift(r.cx, r.cy); } }).observe(view); stage.resize(); const at = location.hash.slice(1); ready = true; stage.cam.position.copy(HOME.clone().multiplyScalar(4)); stage.ctl.target.set(0, 0.36, 0); home(0); stepFlight(1);
-  if (!at && !calm()) { S.boom = 0.8; S.boomFrom = 0.8; S.boomTo = 0; S.boomT = -0.35; S.boomD = 1.7; S.boomV = 1; setBoom(); const d = distFor(1.7, 0.95); stage.cam.position.copy(V3(0.4, 0.34, 0.86).normalize().multiplyScalar(d)).add(stage.ctl.target); home(2); }
+  if (!at && !calm()) { S.boom = S.boomB = S.boomFrom = S.boomFromB = 0.8; S.boomTo = 0; S.boomT = -0.35; S.boomD = 1.7; S.boomV = 1; setBoom(); const d = distFor(1.7, 0.95); stage.cam.position.copy(V3(0.4, 0.34, 0.86).normalize().multiplyScalar(d)).add(stage.ctl.target); home(2); }
   tick('floor'); await stage.ready(); tick('paints'); stage.live(); stage.poke(true); tick('first picture'); await new Promise(r => requestAnimationFrame(r)); requestAnimationFrame(t => { frame(t); $('#wait').classList.add('off'); setTimeout(() => $('#wait').remove(), 700); }); if (PARTS[at]) select(at, { dur: 0 }); else if (at === 'tour') tour(0); else if (MODES.some(m => m[0] === at) && at !== 'look') setMode(at);
   canvas.addEventListener('webglcontextrestored', () => { stage.setTheme(stage.dark); stage.resize(); });
   addEventListener('hashchange', () => { const a = location.hash.slice(1); if (PARTS[a] && a !== S.part) select(a); });
-  window.falcons = { clock, S, stage, car, glass, hit, select, setMode, tour, chat, free, get game() { return game; }, get strength() { return strength; }, busy: () => !!(flight || fade || S.boomV), frame };
+  window.falcons = { clock, S, setBody, stage, car, glass, hit, select, setMode, tour, chat, free, get game() { return game; }, get strength() { return strength; }, busy: () => !!(flight || fade || S.boomV || lifting.t < 1), frame };
 }
 start();

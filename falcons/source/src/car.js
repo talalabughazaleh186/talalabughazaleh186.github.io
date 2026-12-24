@@ -3,12 +3,13 @@ import * as THREE from 'three';
 import { V, T, D, C, CI, mm, rod, hex, ball, rbox, lathe, hullShape, plate, cable, join, axisFrame, frameAt, moved, MID, setDetail } from './util.js';
 import { Corner, M4, vec } from './kin.js';
 import { makeMats } from './mats.js';
+import { readBody } from './body.js';
 
 const { sub, add, mul, len, unit } = vec;
 const HOLD = new THREE.Matrix4();
 
 export function buildCar(data, tex, low = false) {
-  setDetail(low ? 0.6 : 1);
+  setDetail(low === true ? 0.6 : low || 1);                    // a number: how many facets, 1 = all
   const M = makeMats(), units = [], root = new THREE.Group(); root.name = 'car';
   const mk = (part, o = {}) => { const u = { part, side: o.side || '', off: o.off || [0, 0, 0], K: new THREE.Matrix4(), geo: {}, meshes: [], group: new THREE.Group(), move: false }; units.push(u); return u; };
   const put = (u, mat, ...g) => { (u.geo[mat] ||= []).push(...g.flat()); return u; };
@@ -213,6 +214,15 @@ export function buildCar(data, tex, low = false) {
     const w = mk('cables', { off: [0, 0, 330] }); put(w, 'orange', cable([[705, -86, 199], [760, -90, 196], [800, -120, 150], [842, -136, 121]], 6.5), cable([[705, -54, 199], [765, -56, 194], [806, -100, 160], [842, -164, 121]], 6.5), cable([[705, 74, 199], [768, 78, 196], [806, 112, 160], [853, 140, 130]], 6.5)); for (const [i, y] of [-32, 0, 32].entries()) put(w, 'orange', cable([[1046, -150 + y, 121], [1084, -148 + y, 124], [1116, -118 + y * 0.8, 196], [1140, -80 + y * 0.65, 268], [1165, -65 + (i - 1) * 20, 298]], 6.5));
   }
 
+  // ------------------------------------------------ body panels: off = where a panel goes when the car is taken apart (the whole shell goes up), out = the way it comes off
+  {
+    const B = readBody(), by = {}, COAT = { red: 'coatred', blue: 'coatblue', navy: 'coatnavy' }, k = n => /right/.test(n) ? 1 : -1;
+    const OFF = n => n === 'nose' ? [-110, 0, 1330] : /side/.test(n) ? [/_f_/.test(n) ? -40 : /_r_/.test(n) ? 40 : 0, 55 * k(n), 1330] : [n === 'front' ? -40 : n === 'rear' ? 40 : 0, 0, 1400], OUT = n => n === 'nose' ? [-420, 0, 20] : /side/.test(n) ? [/_f_/.test(n) ? -90 : /_r_/.test(n) ? 90 : 0, 330 * k(n), 20] : [n === 'front' ? -90 : n === 'rear' ? 90 : 0, 0, 340];
+    for (const g of B.parts) { const u = by[g.n] ||= mk(g.p, { off: OFF(g.n) }); u.body = true; u.out = OUT(g.n); put(u, COAT[g.m] || g.m, g.geo); }
+    for (const [n, x, y, z, a, b, c] of B.screws) { const p = T([x, y, z]), d = D([a, b, c]); put(by[n], 'zinc', lathe([[0, 0], [6.8, 0.1], [6.8, 0.8], [6, 1.3], [0, 1.3]], p, d, 20)); put(by[n], 'black', rod(p, p.clone().addScaledVector(d, 0.0015), 2.2, 6)); }
+    put(by.rear, 'coatnavy', plate(new THREE.Shape(B.tail.map(p => new THREE.Vector2(mm(p[0]), mm(p[1])))), 2.6, new THREE.Matrix4().makeBasis(D([0, 1, 0]), D([0, 0, 1]), D([1, 0, 0])).setPosition(T([1703.2, 0, 0])), 0.6));
+  }
+
   // ------------------------------------------------ meshes
   const text = tex || {};
   for (const u of units) {
@@ -256,8 +266,11 @@ export function buildCar(data, tex, low = false) {
     const rot = (u, x, z, a) => { const p = T([x, 0, z]); u.K.makeTranslation(p.x, p.y, 0).multiply(new THREE.Matrix4().makeRotationAxis(D([0, 1, 0]), -a)).multiply(HOLD.makeTranslation(-p.x, -p.y, 0)); }; rot(sp1, mx, mz, spin * z2 / z1); rot(sp2, ax, az, spin); units.filter(u => u.part === 'axle').forEach(u => rot(u, ax, az, spin)); setChain(-spin * r2);
   }
   function basisScale(d, k) { const x = d.x, y = d.y, z = d.z, f = k - 1; return new THREE.Matrix4().set(1 + f * x * x, f * x * y, f * x * z, 0, f * x * y, 1 + f * y * y, f * y * z, 0, f * x * z, f * y * z, 1 + f * z * z, 0, 0, 0, 0, 1); }
-  let boom = 0;
-  function place(t = boom) { boom = t; for (const u of units) { const o = D(u.off).multiplyScalar(t / 1000); o.y += 0.3 * t; u.group.matrix.makeTranslation(o.x, o.y, o.z).multiply(u.K); if (u.was.equals(u.group.matrix)) continue; u.was.copy(u.group.matrix); u.group.matrixWorldNeedsUpdate = true; for (const m of u.meshes) if (m.userData.slot) m.userData.slot[0].setMatrixAt(m.userData.slot[1], u.group.matrix); } }
+  let boom = 0, high = 0, open = 0;                             // how far apart: the car, its body shell, and the panels when they come off
+  function place(t = boom, tb = t, l = open) {
+    boom = t; high = tb; open = l;
+    for (const u of units) { const q = u.body ? tb : t, o = D(u.off).multiplyScalar(q / 1000); o.y += 0.3 * q; if (u.body && l) o.addScaledVector(D(u.out), l / 1000); u.group.matrix.makeTranslation(o.x, o.y, o.z).multiply(u.K); if (u.was.equals(u.group.matrix)) continue; u.was.copy(u.group.matrix); u.group.matrixWorldNeedsUpdate = true; for (const m of u.meshes) if (m.userData.slot) m.userData.slot[0].setMatrixAt(m.userData.slot[1], u.group.matrix); }
+  }
   pose(); place(0);
   return { root, units, corners, mats: M, pose, place, show, state, chain };
 }

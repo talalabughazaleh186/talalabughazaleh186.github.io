@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 const P = o => new THREE.MeshPhysicalMaterial(o), S = o => new THREE.MeshStandardMaterial(o);
+const coat = color => P({ color, roughness: 0.4, metalness: 0, specularIntensity: 0.4, clearcoat: 0.75, clearcoatRoughness: 0.07 });      // paint of the body
 export function makeMats() {
   const all = {
     red: P({ color: 0xd8101f, roughness: 0.42, metalness: 0.0, clearcoat: 1, clearcoatRoughness: 0.14 }),
@@ -26,6 +27,8 @@ export function makeMats() {
     lampblue: S({ color: 0x1c6cff, emissive: 0x1f7bff, emissiveIntensity: 1.7, roughness: 0.35 }),
     lampgreen: S({ color: 0x18b45a, emissive: 0x18d062, emissiveIntensity: 1.3, roughness: 0.35 }),
     white: S({ color: 0xf2f3f4, roughness: 0.5, metalness: 0 }),
+    shell: coat(0xd6dbdf), coatnavy: coat(0x122338), coatred: coat(0xd10f1d), coatblue: coat(0x1b78bd), ink: coat(0x0b0c0e),
+    inside: S({ color: 0x1b1e22, roughness: 0.8, metalness: 0.05 }),
     guard: S({ color: 0x70767d, roughness: 0.42, metalness: 0.95 })
   };
   for (const m of Object.values(all)) m.shadowSide = THREE.DoubleSide;                // no light creeping in where things touch

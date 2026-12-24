@@ -69,6 +69,74 @@ swap("$('loading').hidden=true; toTitle(); loadSkies(); loadPhotoTextures();", "
 # 6. the 3D library comes from our own folder, so the game does not need another website to start
 swap('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>', '<script src="three.min.js"></script>')
 
+# 7. driving backwards by remote (Race the AI and Free roam): the car stands still and the brake stays pressed. Slow, and only in the game.
+swap("  let steerT=0, thr=0, brk=0, ebs=0;\n", "  let steerT=0, thr=0, brk=0, ebs=0, back=0;\n  if(auto||PHYS.lock) car.rev=false;\n")
+swap("  } else if(!PHYS.lock){ steerT=ctl.steer; thr=ctl.thr; brk=ctl.brk; ebs=ctl.hb; }\n",
+     "  } else if(!PHYS.lock){ steerT=ctl.steer; thr=ctl.thr; brk=ctl.brk; ebs=ctl.hb;\n"
+     "    if(!car.rev){ car.revT=brk>.4&&thr<.1&&!ebs&&Math.abs(car.u)<.12?(car.revT||0)+dt:0; if(car.revT>.22) car.rev=true; }\n"
+     "    if(car.rev){ const still=car.u>-.06;\n"
+     "      if(ebs||(still&&brk<.05)) car.rev=false;                              // let go, or the emergency brake\n"
+     "      else if(thr>.05){ if(still) car.rev=false; else { brk=Math.max(.45,thr); thr=0; } }      // forward again: stop first\n"
+     "      else if(brk>.05){ back=brk; brk=0; } else brk=.25; }\n"
+     "    if(!car.rev&&car.revT>.22) car.revT=0; }\n")
+swap("  // motor: constant torque, then constant power; no reverse\n", "  // motor: constant torque, then constant power; backwards at walking speed, by remote only\n")
+swap("  // traction and stability control: never let drive force", "  if(back) Fdrv=car.soc>0?-back*p.F*.6*clamp((2.8+car.u)*1.4,0,1):0;\n  // traction and stability control: never let drive force")
+swap("const pe=Fdrv>0?Fdrv*Math.max(car.u,0)/p.eta+60:", "const pe=Fdrv?Math.abs(Fdrv*car.u)/p.eta+60:")
+swap("   and no reverse (the rules forbid driving backwards under power).", "   Backwards only at walking speed and only by remote (the real car has no reverse: the rules forbid driving backwards under power).")
+swap("car.gear=1; car.stuck=0; axS=0; camSnap=true; }", "car.gear=1; car.stuck=0; car.rev=false; car.revT=0; axS=0; camSnap=true; }")
+swap("c.fillText(mph?'MPH':'KM/H',cx,cy+44);", "if(car.rev) c.fillStyle='#ffc41f'; c.fillText(car.rev?'REVERSE':mph?'MPH':'KM/H',cx,cy+44);")
+swap("  // nosed into something by remote: there is no reverse to back out with\n", "  // nosed into something by remote: say how to get out\n")
+i = s.index("toast('No reverse gear',"); j = s.index("; } }", i); s = s[:i] + "toast('Stuck?',backHow()+(coarse&&!padActive?'':padActive?', or press X':', or press R'),2600)" + s[j:]
+swap("GAME.step=dt=>{\n", "const backHow=()=>padActive?'Hold LT to go backwards':coarse?'Hold the brake to go backwards':'Hold S to go backwards';\nGAME.step=dt=>{\n")
+swap("nextHint='No reverse gear on this car: R puts it back on the road · find the '+SPOTS.length+' landmarks'; }", "nextHint=backHow()+(coarse&&!padActive?'':' · R puts it back on the road')+' · find the '+SPOTS.length+' landmarks'; }")
+swap("(coarse?'blue gates in order · 3 laps':'blue gates in order · 3 laps · R resets to the last gate'),8); }", "(coarse?'blue gates in order · 3 laps':'blue gates in order · 3 laps · R resets to the last gate'),8); nextHint=backHow()+' when the car stands still'; }")
+swap("toast('Back on the road','Pushed back by hand: the car has no reverse')", "toast('Back on the road','')")
+swap("<span>Brake</span><span><kbd>S</kbd> <kbd>↓</kbd></span>", "<span>Brake, keep holding it to go backwards</span><span><kbd>S</kbd> <kbd>↓</kbd></span>")
+swap("The car has no reverse gear (the rules do not allow one), so <kbd>R</kbd> puts it back on the road.", "Going backwards works only in this game: the rules do not let the motor of the real car drive it backwards.")
+
+# 9. the car in the game is the car of the 3D page, with its body (game/car3d.js, made by game/car_export.mjs). It drives as before.
+i = s.index("  // ---- spaceframe: seven stations, rails, diagonals ----\n"); j = s.index("  carG.traverse(o=>{ if(o.isMesh) o.receiveShadow=true; });\n", i)
+s = s[:i] + """  // ---- frame draft 3 with its body, wheels and suspension: the triangles come from the 3D page (car3d.js) ----
+  const D3=window.CAR3D, raw=atob(D3.data); let at=0; const num=()=>{ let v=0, m=1, b; do{ b=raw.charCodeAt(at++); v+=(b&127)*m; m*=128; }while(b&128); return v&1?-(v+1)/2:v/2; };
+  assiMat=B({color:0x2a2d31}); tsalMat=B({color:0x0f3a18}); brakeMat=B({color:0x4a0d10});
+  const tyreT=drawTex(2048,128,(c,w,h)=>{ c.clearRect(0,0,w,h); c.textBaseline='middle'; c.textAlign='center'; const put=(t,u,z,col)=>{ c.save(); c.translate(u*w,h*.477); c.rotate(PI); c.font='800 '+z+'px '+DISPLAY; c.fillStyle=col; c.fillText(t,0,0); c.restore(); };
+    for(const o of [0,.5]){ put('UBFALCONS',.13+o,96,'#e9e9e9'); put('18.0 x 6.0-10',.375+o,52,'#c9cacb'); } },true);
+  const CM={coatred:red,coatblue:blue,coatnavy:navy,shell,lampblue:assiMat,lampgreen:tsalMat,tyretext:std({map:tyreT,transparent:true,roughness:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})};
+  const matOf=k=>{ if(!CM[k]){ const q=D3.mats[k]; CM[k]=q[3]>.4?phys({color:q[0],roughness:q[1],metalness:q[2],clearcoat:q[3],clearcoatRoughness:.12}):std({color:q[0],roughness:q[1],metalness:q[2]}); } return CM[k]; };
+  const GEO={}; for(const [g,k,nv,nt,W] of D3.head){ const c=[]; for(let j=0;j<W;j++){ const a=new Float32Array(nv); let v=0; for(let i=0;i<nv;i++) a[i]=v+=num(); c.push(a); }
+    const Pp=new Float32Array(nv*3), Nn=new Float32Array(nv*3), Uu=new Float32Array(nv*2), I=new (nv>65535?Uint32Array:Uint16Array)(nt*3); for(let i=0;i<nv;i++){ const l=Math.hypot(c[3][i],c[4][i],c[5][i])||1; for(let j=0;j<3;j++){ Pp[i*3+j]=c[j][i]/1e4; Nn[i*3+j]=c[3+j][i]/l; } if(W>6){ Uu[i*2]=c[6][i]/4000; Uu[i*2+1]=c[7][i]/4000; } }
+    { let v=0; for(let i=0;i<nt*3;i++) I[i]=v+=num(); } const q=new T.BufferGeometry(); q.setAttribute('position',new T.BufferAttribute(Pp,3)); q.setAttribute('normal',new T.BufferAttribute(Nn,3)); q.setAttribute('uv',new T.BufferAttribute(Uu,2)); q.setIndex(new T.BufferAttribute(I,1)); (GEO[g]=GEO[g]||[]).push([q,k]); }
+  const hang=(g,parent)=>GEO[g].forEach(([q,k])=>mesh(q,matOf(k),0,0,0,parent,{cast:!/tyretext|lamp|lens/.test(k)}));
+  hang('fix',bodyG); hang('body',bodyG);
+  // wheels: front ones steer, all four turn. The tie rods follow the rack
+  const tieG=new T.CylinderGeometry(.008,.008,1,8), RK=D3.points.rack, AR=D3.points.arm;
+  for(const ax of [0,1]) for(const s of [-1,1]){ const C=v(ax?0:1.53,.225,s*.61), sg=new T.Group(), wm=new T.Group(), lr=s<0?'L':'R'; sg.position.copy(C); carG.add(sg); sg.add(wm); hang((ax?'hubR':'hubF')+lr,sg); hang('wheel'+lr,wm); wheels.push(wm);
+    if(ax===0){ steerG.push(sg); const m=new T.Mesh(tieG,matOf('alu')), T0=v(RK[0],RK[1],s*RK[2]), arm=v(AR[0],AR[1],s*AR[2]); m.castShadow=true; carG.add(m); tieRods.push({m,inner:T0,arm,C,a:new T.Vector3(),b:new T.Vector3()}); setSeg(m,T0,C.clone().add(arm)); } }
+  { const t=drawTex(1024,205,(c,w,h)=>{ c.clearRect(0,0,w,h); c.textBaseline='middle'; c.font='800 182px '+DISPLAY; const a=c.measureText('UB').width, b=c.measureText('FALCONS').width, x=(w-a-b)/2; c.fillStyle='#e4000f'; c.fillText('UB',x,h*.54); c.fillStyle='#2484c6'; c.fillText('FALCONS',x+a,h*.54); },false);
+    mesh(new T.PlaneGeometry(.33,.066).rotateY(-PI/2),std({map:t,transparent:true,roughness:.5,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),-.1686,.236,0,bodyG,{cast:false}); }
+  // only in the game: a brake light on the back plate, a strip of light under the camera and a lamp in the nose for the night
+  mesh(bx(.008,.02,.16,-.173,.335,0),brakeMat,0,0,0,bodyG,{cast:false});
+  M.ledBar=B({color:0x333333}); mesh(bx(.01,.008,.16,.803,.927,0),M.ledBar,0,0,0,bodyG,{cast:false});
+  M.headLight=new T.SpotLight(0xfff4e0,0,60,.55,.55,1.2); M.headLight.position.set(2.3,.42,0); M.headLight.target.position.set(12,-.4,0); carG.add(M.headLight); carG.add(M.headLight.target);
+""" + s[j:]
+i = s.index("  const carbonT=(()=>{"); j = s.index("  carG.add(bodyG);\n", i); s = s[:i] + s[j:]                                            # the old car's materials are not needed any more
+swap("M.livery={red,blue,navy}; setLivery(CFG.livery);", "const shell=phys({color:0xdfe3e6,roughness:.36,metalness:0,clearcoat:.8,clearcoatRoughness:.08}); M.livery={red,blue,navy,shell}; setLivery(CFG.livery);")
+swap("const LIVERIES={falcons:[0xc8141d,0x1f6fc0,0x111a28],midnight:[0x0e1520,0xe3262f,0x1f6fc0],desert:[0xa87419,0x111a28,0x2b2f36],arctic:[0xeceef1,0xc8141d,0x1f6fc0]};",
+     "const LIVERIES={falcons:[0xc8141d,0x1f6fc0,0x111a28,0xdfe3e6],midnight:[0xe3262f,0x2f86d8,0x080c13,0x1b2532],desert:[0xa87419,0x33383f,0x1c2027,0xe3cfa6],arctic:[0x8fa6bd,0x1f6fc0,0x24384f,0xf2f6f9]};")
+swap("/* liveries: nose and hood, stripe and springs, side panels */", "/* liveries: lower stripe, upper stripe, floor and tail, the rest of the body */")
+swap("V.navy.color.set(L[2]).convertSRGBToLinear(); }", "V.navy.color.set(L[2]).convertSRGBToLinear(); if(V.shell) V.shell.color.set(L[3]).convertSRGBToLinear(); }")
+swap("const CAM_EYE=new T.Vector3(.85,1.05,0);", "const CAM_EYE=new T.Vector3(.84,.955,0);")
+swap("wheels[0].rotation.z=wheels[1].rotation.z=-car.wheelA; wheels[2].rotation.z=wheels[3].rotation.z=-car.wheelAR;", "wheels[0].rotation.z=wheels[1].rotation.z=-car.wheelA*VEH.R/.225; wheels[2].rotation.z=wheels[3].rotation.z=-car.wheelAR*VEH.R/.225;")
+i = s.index("const CARSPEC=["); j = s.index("]];", i) + 3
+s = s[:i] + ("const CARSPEC=[['Class','Formula Student AI · driverless · electric'],['Chassis','Steel tube spaceframe, 2,043 mm long, draft 3'],['Wheelbase','1,530 mm'],['Track','1,220 mm'],['Overall width','1,395 mm'],\n"
+     "  ['Wheels','457 mm slicks, 175 mm wide, 10 in rims'],['Main hoop','1,000 mm high (limit 1,200 mm)'],['Mass','170 kg in the design'],['Motor','One rear motor, 6 kW peak'],['Drive','Chain, rear wheels'],\n"
+     "  ['Battery','16S LiFePO4 · 51.2 V · 2.56 kWh'],['Body','First idea, not final'],['Brakes','Four discs + emergency brake system'],['Sensors','Stereo camera on the hoop'],['Computer','On-board computer'],\n"
+     "  ['Safety','Remote emergency stop, 3 status lights, power light']];") + s[j:]
+swap("The car in this game has an earlier shape. The newest frame is under <b>Look around</b>.", "This is the same car as under <b>Look around</b>.")
+import hashlib; ver = hashlib.md5(open(os.path.join(here, 'car3d.js'), 'rb').read()).hexdigest()[:8]
+swap('<script src="three.min.js"></script>', '<script src="three.min.js"></script>\n<script src="car3d.js?v=%s"></script>' % ver)
+shutil.copyfile(os.path.join(here, 'car3d.js'), os.path.join(out, 'car3d.js')) if os.path.isdir(out) else None
+
 os.makedirs(os.path.join(out, 'tex'), exist_ok=True)
 shutil.copyfile(os.path.join(here, 'three.r128.min.js'), os.path.join(out, 'three.min.js'))
 open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(s)

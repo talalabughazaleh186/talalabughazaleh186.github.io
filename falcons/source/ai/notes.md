@@ -12,12 +12,14 @@
 - Designed and checked: the frame, the places where things bolt on, and the wheel and suspension points.
 - First numbers, can still change: tyre make, dampers, springs, chain gears, brakes, battery, computer, steering motor, cable path.
 - On this page some parts are only stand-ins to show the size and place: hub, wheel carrier shape, brake unit, back axle, drive shafts, low voltage box, computer, steering motor, cables.
-- Not on the model: body panels, nose, most of the wiring.
-- Colours on the model: the frame is red and some parts are blue because red and blue are the team colours. The hoop is dark blue. The two take-out tubes are blue so they are easy to find. Orange (battery lid and power cables) means strong power, be careful. The real car can get other colours.
+- The body on this page (nose, covers on top, side panels) is a first idea, made for this page. The team has not designed the real body yet, so the shape, the colours and the material can change. No car number has been picked.
+- Not on the model: most of the wiring.
+- Colours of the body: white, a red stripe that starts at the nose, a blue stripe above it, dark blue below and at the tail, the team name on both sides, the falcon badge on the nose. Red, blue and white are the team colours.
+- Colours under the body: the frame is red and some parts are blue because red and blue are the team colours. The hoop is dark blue. The two take-out tubes are blue so they are easy to find. Orange (battery lid and power cables) means strong power, be careful. The real car can get other colours.
 
 # SIZE AND WEIGHT
-- Front axle to back axle (wheelbase): 1,530 mm. Between wheel centres left to right (track): 1,220 mm. Full width: 1,395 mm. Frame length: 2,043 mm. Highest point of the frame: 1,000 mm. Gap under the car: 52 mm.
-- Weight used for the design: 170 kg. The parts list adds up to about 154 kg, so there is some room. Frame: 29.8 kg, plus 3.25 kg of plates and brackets. Battery about 22 kg. Motor 7.3 kg. Four wheels with tyres about 26 kg (guess).
+- Front axle to back axle (wheelbase): 1,530 mm. Between wheel centres left to right (track): 1,220 mm. Full width: 1,395 mm. Frame length: 2,043 mm. Highest point of the frame: 1,000 mm. Gap under the car: 52 mm, and 51 mm with the body on. The body is about 2,400 mm long.
+- Weight used for the design: 170 kg. The parts list adds up to about 154 kg, so there is some room. Frame: 29.8 kg, plus 3.25 kg of plates and brackets. Battery about 22 kg. Motor 7.3 kg. The whole body about 6 kg (guess). Four wheels with tyres about 26 kg (guess).
 - About half of the weight sits on the front wheels (51 percent).
 
 # THE FRAME
@@ -41,6 +43,13 @@
 - Buckling (thin tubes bending away): the lowest safety factor is 8.5. First natural frequency about 94 Hz.
 - In the "Strength" view the frame is coloured by how hard the steel is pushed. Blue means hardly at all. Then come green, yellow and orange. Red would be at the limit of 120. The black arrows show where the push comes from. The small ring marks the place with the highest number. The bending is drawn much bigger than it really is.
 - These are computer tests. The real frame still has to be built and tested.
+
+# THE BODY
+- 10 thin panels: nose, front cover, battery cover, rear cover and three side panels on each side. The covers on top lift straight off. The battery cover comes off by itself, so the team can reach the battery fast.
+- What the body is for: it keeps stones and water away from the battery, the motor and the wires, nobody can touch the chain, and it shows the team colours. It has no wings and does not push the car down, because the rules do not allow that.
+- What it was drawn to fit: a round nose (at least 38 mm, the rules ask for it), nothing close in front of or behind the tyres, openings for the wheel arms, the rockers, the drive shafts and the hoop, also when the wheels move or steer.
+- To see inside on this page, press "Take the body off" (under "Look around"). Press it again to put the body back on.
+- What the panels are made of is not decided. Small race cars often use glass fibre or carbon fibre.
 
 # WHEELS, SUSPENSION, STEERING, BRAKES
 - Tyres 18.0 x 6.0-10 (457 mm tall, about 175 mm wide) on 10 inch wheels.
@@ -68,15 +77,15 @@
 - The design was checked against these: battery and motor voltage at most 60 volts, wheel travel at least 50 mm (here 60), gap under the car at least 30 mm (here 52), wheelbase at least 1,400 mm (here 1,530), width at least 1,200 mm (here 1,395), main structure at most 1,200 mm high (here 1,000) and behind the middle of the car, at least 5 mm between the brake parts and the wheel, a 2 mm steel chain guard at least 3 times as wide as the chain. No wings that push the car down.
 
 # WHAT THIS PAGE CAN DO
-- Look around: drag to turn, press a part to read about it. Drive: opens the driving game (see the next part). Take apart: pull the car apart with a slider. Strength: see the ANSYS results in colour, with the bending shown much bigger than real. "Show me around" is a short tour. "All parts" is a list of every part.
+- Look around: drag to turn, press a part to read about it, take the body off or put it on. Drive: opens the driving game (see the next part). Take apart: pull the car apart with a slider. Strength: see the ANSYS results in colour, with the bending shown much bigger than real. "Show me around" is a short tour. "All parts" is a list of every part.
 
 # THE DRIVING GAME (the Drive button)
 - Drive opens a game called Campus Drive. The car drives on the campus of the University of Birmingham Dubai and on the streets around it (Dubai International Academic City).
 - It is a game, made for fun and to show how a self-driving race car works. It is not the team's real driving software.
 - What you can do in it. Trackdrive: the car drives itself for 3 laps between cones, through the campus. You only press GO, and you can press the emergency stop. The first lap is slow because the car is still finding the cones. Acceleration: it drives itself 75 metres in a straight line. Brake test: it speeds up to 40 km/h and you press the emergency stop. Race the AI: you drive by remote against the car driving itself. Free roam: you drive by remote around the area.
-- Keys: G or Enter is GO. Space is the emergency stop. W A S D or the arrow keys drive the car by remote. C changes the camera. R puts the car back on the road. X is fast-forward. T changes the time of day. Esc pauses. F is full screen. On a phone there are buttons on the screen. Click the game first, so the keys work.
+- Keys: G or Enter is GO. Space is the emergency stop. W A S D or the arrow keys drive the car by remote. To go backwards: stop, then keep holding S or the down arrow (on a phone the brake pedal). C changes the camera. R puts the car back on the road. X is fast-forward. T changes the time of day. Esc pauses. F is full screen. On a phone there are buttons on the screen. Click the game first, so the keys work.
 - The game shows what the car's own camera sees, with a box round every cone it found, and the path it plans.
 - The roads and the building outlines in the game are real, from OpenStreetMap. The cone track and the lap through the building are made up for the game.
-- The car in the game has an earlier shape, with a red nose. The newest frame is the one under "Look around". Speeds and times in the game are game numbers, not test results of the real car.
-- The car has no reverse gear, because the rules do not allow one.
+- The car in the game is the same car as the one under "Look around", with its body on. Speeds and times in the game are game numbers, not test results of the real car.
+- Driving backwards works in Race the AI and in Free roam, at walking speed (about 10 km/h). The missions where the car drives itself never go backwards. It is only in the game: the real car will not drive backwards with its motor, because the rules do not allow it.
 - If the game is slow, open Settings in the game and pick a lower Quality.

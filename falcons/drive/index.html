@@ -242,7 +242,7 @@ html.embed [data-act="garage"]{display:none}
       <button class="mbtn" data-act="garage">The car <small>Specs and status lights</small></button>
       <div class="mrow"><button class="mbtn" data-act="progress">Progress</button><button class="mbtn" data-act="settings">Settings</button><button class="mbtn" data-act="controls">Controls</button></div>
     </nav>
-    <div class="foot"><span class="out"><b>UBFalcons</b> Formula Student AI · University of Birmingham Dubai</span><span class="in">The car in this game has an earlier shape. The newest frame is under <b>Look around</b>.</span><span>Map data © OpenStreetMap contributors · Sky and road photographs from Poly Haven (CC0)</span></div>
+    <div class="foot"><span class="out"><b>UBFalcons</b> Formula Student AI · University of Birmingham Dubai</span><span class="in">This is the same car as under <b>Look around</b>.</span><span>Map data © OpenStreetMap contributors · Sky and road photographs from Poly Haven (CC0)</span></div>
   </div>
 
   <div id="pause" class="screen dim" hidden>
@@ -305,7 +305,7 @@ html.embed [data-act="garage"]{display:none}
         <span>Sensor overlay</span><span><kbd>V</kbd></span><span>–</span>
         <span class="h">Remote control</span><span class="h"></span><span class="h"></span>
         <span>Accelerate</span><span><kbd>W</kbd> <kbd>↑</kbd></span><span><kbd>RT</kbd></span>
-        <span>Brake</span><span><kbd>S</kbd> <kbd>↓</kbd></span><span><kbd>LT</kbd></span>
+        <span>Brake, keep holding it to go backwards</span><span><kbd>S</kbd> <kbd>↓</kbd></span><span><kbd>LT</kbd></span>
         <span>Steer</span><span><kbd>A</kbd> <kbd>D</kbd> <kbd>←</kbd> <kbd>→</kbd></span><span>Left stick</span>
         <span>Emergency brake</span><span><kbd>Space</kbd></span><span><kbd>A</kbd></span>
         <span>Back on the road</span><span><kbd>R</kbd></span><span><kbd>X</kbd></span>
@@ -318,7 +318,7 @@ html.embed [data-act="garage"]{display:none}
         <span>Pause</span><span><kbd>Esc</kbd> <kbd>P</kbd></span><span><kbd>Menu</kbd></span>
         <span>Full screen</span><span><kbd>F</kbd></span><span>–</span>
       </div>
-      <p style="font-size:12px;color:var(--muted);margin:14px 0 0">Nobody sits in this car. In the missions it drives itself and you hold the remote: GO to start, the red button to stop it, and the pace dial. The car has no reverse gear (the rules do not allow one), so <kbd>R</kbd> puts it back on the road. Driving it by remote is for test days only: in competition, remote driving is not allowed.</p>
+      <p style="font-size:12px;color:var(--muted);margin:14px 0 0">Nobody sits in this car. In the missions it drives itself and you hold the remote: GO to start, the red button to stop it, and the pace dial. Going backwards works only in this game: the rules do not let the motor of the real car drive it backwards. Driving it by remote is for test days only: in competition, remote driving is not allowed.</p>
       <div class="actions"><button class="mbtn" data-act="back">Back</button></div>
     </div>
   </div>
@@ -355,6 +355,7 @@ html.embed [data-act="garage"]{display:none}
 </div>
 
 <script src="three.min.js"></script>
+<script src="car3d.js?v=e84efa5a"></script>
 <script>
 (function(){
 'use strict';
@@ -1890,11 +1891,11 @@ function buildCampus(){
    ===================================================================== */
 const carG=new T.Group(), bodyG=new T.Group(), wheels=[], steerG=[], tieRods=[];
 let assiMat, brakeMat, tsalMat, fovMesh;
-const CAM_EYE=new T.Vector3(.85,1.05,0);           // the stereo camera, in the car frame
-const CARSPEC=[['Class','Formula Student AI · driverless · electric'],['Chassis','Steel tube spaceframe, 2,050 mm long'],['Wheelbase','1,600 mm'],['Track','1,220 mm front · 1,200 mm rear'],['Overall width','1,420 mm'],
-  ['Wheels','490 mm slicks, 190 mm wide, 10 in rims'],['Main Superstructure','1,130 mm high (limit 1,200 mm)'],['Mass','about 140 kg'],['Motor','One rear motor, 6 kW peak, 25 N·m'],['Drive','Chain, about 6 : 1, rear wheels'],
-  ['Battery','16S LiFePO4 · 51.2 V · 2.56 kWh'],['Top speed','about 72 km/h'],['Brakes','Four discs + emergency brake system'],['Sensors','Stereo camera, GNSS, inertial unit'],['Computer','On-board GPU computer'],
-  ['Safety','Remote emergency stop, 3 status lights, shutdown circuit']];
+const CAM_EYE=new T.Vector3(.84,.955,0);           // the stereo camera, in the car frame
+const CARSPEC=[['Class','Formula Student AI · driverless · electric'],['Chassis','Steel tube spaceframe, 2,043 mm long, draft 3'],['Wheelbase','1,530 mm'],['Track','1,220 mm'],['Overall width','1,395 mm'],
+  ['Wheels','457 mm slicks, 175 mm wide, 10 in rims'],['Main hoop','1,000 mm high (limit 1,200 mm)'],['Mass','170 kg in the design'],['Motor','One rear motor, 6 kW peak'],['Drive','Chain, rear wheels'],
+  ['Battery','16S LiFePO4 · 51.2 V · 2.56 kWh'],['Body','First idea, not final'],['Brakes','Four discs + emergency brake system'],['Sensors','Stereo camera on the hoop'],['Computer','On-board computer'],
+  ['Safety','Remote emergency stop, 3 status lights, power light']];
 /* smooth shell through cross-sections: [x, centre z, half width, bottom, top, squareness] */
 function loft(st,seg){ seg=seg||20; const Pp=[], idx=[], U=[];
   st.forEach((s,si)=>{ const yc=(s[3]+s[4])/2, hy=(s[4]-s[3])/2, e=2/(s[5]||4);
@@ -1905,9 +1906,9 @@ function loft(st,seg){ seg=seg||20; const Pp=[], idx=[], U=[];
   const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(new Float32Array(Pp),3)); g.setAttribute('uv',new T.BufferAttribute(new Float32Array(U),2)); g.setIndex(idx); g.computeVertexNormals(); return g; }
 const _up=new T.Vector3(0,1,0), _d=new T.Vector3();
 function setSeg(m,a,b){ _d.subVectors(b,a); const l=_d.length(); m.position.addVectors(a,b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(_up,_d.normalize()); m.scale.set(1,l,1); }
-/* liveries: nose and hood, stripe and springs, side panels */
-const LIVERIES={falcons:[0xc8141d,0x1f6fc0,0x111a28],midnight:[0x0e1520,0xe3262f,0x1f6fc0],desert:[0xa87419,0x111a28,0x2b2f36],arctic:[0xeceef1,0xc8141d,0x1f6fc0]};
-function setLivery(n){ const L=LIVERIES[n]||LIVERIES.falcons, V=M.livery; if(!V) return; V.red.color.set(L[0]).convertSRGBToLinear(); V.blue.color.set(L[1]).convertSRGBToLinear(); V.navy.color.set(L[2]).convertSRGBToLinear(); }
+/* liveries: lower stripe, upper stripe, floor and tail, the rest of the body */
+const LIVERIES={falcons:[0xc8141d,0x1f6fc0,0x111a28,0xdfe3e6],midnight:[0xe3262f,0x2f86d8,0x080c13,0x1b2532],desert:[0xa87419,0x33383f,0x1c2027,0xe3cfa6],arctic:[0x8fa6bd,0x1f6fc0,0x24384f,0xf2f6f9]};
+function setLivery(n){ const L=LIVERIES[n]||LIVERIES.falcons, V=M.livery; if(!V) return; V.red.color.set(L[0]).convertSRGBToLinear(); V.blue.color.set(L[1]).convertSRGBToLinear(); V.navy.color.set(L[2]).convertSRGBToLinear(); if(V.shell) V.shell.color.set(L[3]).convertSRGBToLinear(); }
 
 function buildCar(){
   const YL=.015, K=(sx,sy,sz)=>new T.Vector3((1925-sx)/1e3,sz/1e3+YL,sy/1e3), v=(x,y,z)=>new T.Vector3(x,y,z);
@@ -1919,134 +1920,31 @@ function buildCar(){
   const xc=(x,y,z,r,len,seg)=>new T.CylinderGeometry(r,r,len,seg||16).rotateZ(PI/2).translate(x,y,z);       // cylinder along x
   // ---- materials ----
   const red=phys({color:0xc8141d,roughness:.3,metalness:.1,clearcoat:1,clearcoatRoughness:.05}), blue=phys({color:0x1f6fc0,roughness:.32,metalness:.15,clearcoat:1,clearcoatRoughness:.05});
-  const navy=phys({color:0x111a28,roughness:.35,metalness:.2,clearcoat:.9,clearcoatRoughness:.08}); M.livery={red,blue,navy}; setLivery(CFG.livery);
-  const carbonT=(()=>{ const S=256, c=cv(S), g=c.getContext('2d'), im=g.createImageData(S,S), d=im.data, h=new Float32Array(S*S);
-    for(let y=0;y<S;y++) for(let x=0;x<S;x++){ const tx_=Math.floor(x/16), ty=Math.floor(y/16), lx=(x%16)/16, ly=(y%16)/16, warp=((tx_+ty)%4)<2, sh=warp?Math.sin(lx*PI):Math.sin(ly*PI), q=18+sh*26+(((tx_+ty)%2)?6:0), i=(y*S+x)*4;
-      d[i]=q; d[i+1]=q+1; d[i+2]=q+4; d[i+3]=255; h[y*S+x]=sh; }
-    g.putImageData(im,0,0); return {map:finishTex(c,true,true),n:normalTex(h,S,.9)}; })();
-  carbonT.map.repeat.set(8,8); carbonT.n.repeat.set(8,8);
-  const MT={ frame:std({color:0x1c2026,roughness:.42,metalness:.45}), alu:std({color:0xb9bec4,roughness:.3,metalness:.95}), steel:std({color:0x8d9196,roughness:.38,metalness:.9}), dark:std({color:0x15171a,roughness:.5,metalness:.55}),
-    black:std({color:0x0b0c0e,roughness:.62}), orange:std({color:0xff6a00,roughness:.5}), carbon:phys({map:carbonT.map,normalMap:carbonT.n,normalScale:new T.Vector2(.4,.4),roughness:.42,metalness:.3,clearcoat:1,clearcoatRoughness:.08}),
-    body:red, accent:blue, panel:navy, chrome:std({color:0xe2e5e8,roughness:.12,metalness:1}), tank:std({color:0x2a4f8f,roughness:.3,metalness:.7}), white:std({color:0xf1f1ee,roughness:.5}), yellow:std({color:0xf2c417,roughness:.5}), lens:std({color:0x020304,roughness:.04,metalness:.6,envMapIntensity:1.6}) };
+  const navy=phys({color:0x111a28,roughness:.35,metalness:.2,clearcoat:.9,clearcoatRoughness:.08}); const shell=phys({color:0xdfe3e6,roughness:.36,metalness:0,clearcoat:.8,clearcoatRoughness:.08}); M.livery={red,blue,navy,shell}; setLivery(CFG.livery);
   carG.add(bodyG);
 
-  // ---- spaceframe: seven stations, rails, diagonals ----
-  const ST=[[0,225],[350,310],[600,325],[1150,325],[1400,325],[1800,325],[2050,300]], ZL=120, ZU=325, nd=ST.map(s=>({LL:K(s[0],-s[1],ZL),LR:K(s[0],s[1],ZL),UL:K(s[0],-s[1],ZU),UR:K(s[0],s[1],ZU)}));
-  nd.forEach((n,i)=>{ const r=i===0||i===3?.0135:.0127; tb(n.LL,n.LR,r); tb(n.UL,n.UR,r); tb(n.LL,n.UL,r); tb(n.LR,n.UR,r); });
-  for(let i=0;i<6;i++){ const a=nd[i], b=nd[i+1], f=i%2===0; tb(a.LL,b.LL); tb(a.LR,b.LR); tb(a.UL,b.UL); tb(a.UR,b.UR);
-    if(i<5){ if(f){ tb(a.LL,b.UL,.0095); tb(a.LR,b.UR,.0095); } else { tb(a.UL,b.LL,.0095); tb(a.UR,b.LR,.0095); } }      // none in the last bay: the driveshafts pass through
-    if(f) tb(a.LL,b.LR,.0095); else tb(a.LR,b.LL,.0095);
-    if(i<2){ if(f) tb(a.UL,b.UR,.0095); else tb(a.UR,b.UL,.0095); } }
-  // Main Superstructure: one bent hoop at station 3 (just behind half wheelbase), braced back and forward
-  const HX=nd[3].UL.x, hp=[[.325,.135],[.325,.34],[.312,.58],[.27,.84],[.2,1.02],[.1,1.1],[0,1.115]];
-  add('frame',pipe(hp.map(p=>v(HX,p[1],-p[0])).concat(hp.slice(0,-1).reverse().map(p=>v(HX,p[1],p[0]))),.015,60,10));
-  for(const s of [-1,1]){ const U=s<0?'UL':'UR', Lw=s<0?'LL':'LR'; tb(v(HX,.99,s*.213),nd[5][U],.0105); tb(v(HX,.6,s*.31),nd[2][U],.0105);
-    // damper towers and the jacking bar
-    const ft=K(350,s*295,480), rt=K(1925,s*300,480); tb(nd[1][U],ft,.0105); tb(nd[2][U],ft,.0095); tb(nd[5][U],rt,.0105); tb(nd[6][U],rt,.0105); tb(nd[6][Lw],v(-.2,.125,s*.2),.0095); }
-  tb(K(350,-295,480),K(350,295,480),.0095); tb(K(1925,-300,480),K(1925,300,480),.0095); tb(v(-.2,.125,-.235),v(-.2,.125,.235),.0127);
-  add('alu',bx(.004,.2,.44,1.94,.2375,0));                                                        // anti-intrusion plate on the Front Bulkhead
-  { const sh=new T.Shape(); [[1.925,.225],[1.575,.31],[1.325,.325],[.125,.325],[.125,-.325],[1.325,-.325],[1.575,-.31],[1.925,-.225]].forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1]));
-    add('carbon',new T.ExtrudeGeometry(sh,{depth:.004,bevelEnabled:false}).rotateX(PI/2).translate(0,.122,0)); }                                    // flat undertray
-
-  // ---- suspension: unequal wishbones, coil-overs, uprights (hardpoints from the sketch) ----
-  const SUS=[{L1:[0,250,145],L2:[600,350,145],L3:[325,555,150],U1:[40,240,325],U2:[540,340,325],U3:[337,540,335],T0:[390,255,230],T1:[395,553,230],H:[325,610,230],top:[350,295,480]},
-             {L1:[1800,300,145],L2:[2050,300,145],L3:[1925,525.5,150],U1:[1835,300,325],U2:[2015,300,325],U3:[1925,510,335],T0:[1955,280,230],T1:[1990,535,230],H:[1925,600,230],top:[1925,300,480]}];
-  const tieG=new T.CylinderGeometry(.0065,.0065,1,6);
-  // wheel parts
-  const RW=.245, WD=.19, tyreG=(()=>{ const r0=.133, hw=WD/2, sh=.042, pts=[]; pts.push(new T.Vector2(r0,-hw*.9)); pts.push(new T.Vector2(RW-sh*.95,-hw)); for(let i=0;i<=6;i++){ const a=-PI/2+i/6*PI/2; pts.push(new T.Vector2(RW-sh+Math.cos(a)*sh,-hw+sh+Math.sin(a)*sh)); }
-      for(let i=0;i<=6;i++){ const a=i/6*PI/2; pts.push(new T.Vector2(RW-sh+Math.cos(a)*sh,hw-sh+Math.sin(a)*sh)); } pts.push(new T.Vector2(RW-sh*.95,hw)); pts.push(new T.Vector2(r0,hw*.9)); return new T.LatheGeometry(pts,44).rotateX(PI/2); })();
-  const rimG=new T.LatheGeometry([[.121,-.09],[.134,-.093],[.137,-.086],[.127,-.078],[.127,.078],[.137,.086],[.134,.093],[.121,.09],[.121,-.09]].map(p=>new T.Vector2(p[0],p[1])),32).rotateX(PI/2);
-  const faceG=merge([0,1,2,3,4].map(k=>bx(.024,.098,.012,0,.074,0).rotateZ(k*2*PI/5)).concat([zc(0,0,0,.036,.03,20),new T.TorusGeometry(.118,.007,6,28)])); faceG.translate(0,0,.05);
-  const nutG=new T.CylinderGeometry(.017,.017,.022,6).rotateX(PI/2).translate(0,0,.072);
-  const tyreT=drawTex(1024,128,(c,w,h)=>{ c.fillStyle='#131315'; c.fillRect(0,0,w,h); c.fillStyle='rgba(255,255,255,.035)'; for(let x=0;x<w;x+=3) c.fillRect(x,h*.28,1,h*.44);
-    c.fillStyle='rgba(0,0,0,.35)'; c.fillRect(0,h*.3,w,2); c.fillRect(0,h*.7,w,2); c.fillStyle='#cfcfcf'; c.font='700 15px '+DISPLAY; c.textBaseline='middle';
-    for(const y0 of [h*.13,h*.87]) for(const x0 of [40,552]){ c.fillText('UBF RACING SLICK',x0,y0); c.fillText('19.5 × 7.5 - 10',x0+190,y0); c.fillStyle='#d8b23a'; c.fillRect(x0+330,y0-3,26,6); c.fillStyle='#cfcfcf'; } });
-  const tyreM=std({map:tyreT,roughness:.86}), discG=zc(0,0,0,.094,.006,28), calG=bx(.06,.05,.05,-.055,.062,0);
-  SUS.forEach((q,ax)=>{ for(const s of [-1,1]){ const P=k=>K(q[k][0],s*q[k][1],q[k][2]), L1=P('L1'), L2=P('L2'), L3=P('L3'), U1=P('U1'), U2=P('U2'), U3=P('U3'), T0=P('T0'), T1=P('T1'), C=P('H'), top=P('top');
-      tb(L1,L3,.0085); tb(L2,L3,.0085); tb(U1,U3,.008); tb(U2,U3,.008);
-      // coil-over from the lower wishbone to the tower
-      const lo=L1.clone().add(L2).multiplyScalar(.5).lerp(L3,.76); lo.y+=.014; const dir=top.clone().sub(lo), len=dir.length(); dir.normalize();
-      add('dark',cyl(top,top.clone().addScaledVector(dir,-len*.5),.017,12)); add('chrome',cyl(lo,lo.clone().addScaledVector(dir,len*.55),.0065,8));
-      { const pts=[], turns=7, sl=len*.62; for(let i=0;i<=turns*10;i++){ const t=i/(turns*10), a=t*turns*2*PI; pts.push(v(Math.cos(a)*.029,t*sl,Math.sin(a)*.029)); }
-        const g=new T.TubeGeometry(new T.CatmullRomCurve3(pts),turns*10,.0048,5,false); g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(_up,dir))); const o=lo.clone().addScaledVector(dir,len*.2); g.translate(o.x,o.y,o.z); add('accent',g);
-        for(const f of [.2,.82]){ const o2=lo.clone().addScaledVector(dir,len*f); add('alu',cyl(o2,o2.clone().addScaledVector(dir,.008),.034,14)); } }
-      // the corner: upright, hub, disc and caliper stay with the steering; the wheel spins inside
-      const sg=new T.Group(); sg.position.copy(C); carG.add(sg); const rel=p=>p.clone().sub(C);
-      mesh(merge([cyl(rel(L3),rel(U3),.017,8),zc(0,0,-s*.03,.032,.1,14),bx(.07,.016,.02,(rel(T1).x)/2,rel(T1).y,rel(T1).z*.9+s*0)]),MT.alu,0,0,0,sg);
-      mesh(discG,MT.steel,0,0,-s*.028,sg,{cast:false}); mesh(calG,MT.accent,0,0,-s*.028,sg,{cast:false});
-      const wm=new T.Group(); sg.add(wm); mesh(tyreG,tyreM,0,0,0,wm); mesh(rimG,MT.alu,0,0,0,wm,{cast:false});
-      const fc=mesh(faceG,MT.alu,0,0,0,wm,{cast:false}); fc.scale.z=s; const nt=mesh(nutG,MT.accent,0,0,0,wm,{cast:false}); nt.scale.z=s;
-      wheels.push(wm);
-      if(ax===0){ steerG.push(sg); const m=new T.Mesh(tieG,MT.steel); m.castShadow=true; carG.add(m); tieRods.push({m,inner:T0,arm:rel(T1),C,a:new T.Vector3(),b:new T.Vector3()}); setSeg(m,T0,T1); }
-      else { add('steel',cyl(T0,T1,.0065,6)); add('steel',cyl(v(0,RW,s*.12),v(0,RW,s*.52),.0105,10)); add('black',zc(0,RW,s*.165,.028,.06,12)); add('black',zc(0,RW,s*.47,.028,.06,12)); } } });
-
-  // ---- front bay: steering rack and its motor, brake cylinders, the emergency-brake air bottle ----
-  add('alu',zc(1.535,.245,0,.015,.46,10)); add('black',xc(1.455,.245,.06,.032,.11,14)); add('alu',bx(.05,.055,.07,1.53,.245,.06));
-  add('tank',zc(1.76,.215,0,.042,.2,16)); add('tank',new T.SphereGeometry(.042,12,8).translate(1.76,.215,.1)); add('tank',new T.SphereGeometry(.042,12,8).translate(1.76,.215,-.1)); add('alu',zc(1.76,.215,.15,.012,.03,8));
-  for(const s of [-1,1]){ add('alu',xc(1.86,.25,s*.06,.014,.1,10)); add('white',new T.CylinderGeometry(.016,.016,.04,10).translate(1.86,.29,s*.06)); }
-  // ---- battery bay: the accumulator container with its lid, connector and tractive cables ----
-  add('alu',bx(.4,.2,.56,1.05,.247,0)); add('black',bx(.412,.012,.572,1.05,.353,0)); for(const s of [-1,1]) add('alu',bx(.03,.02,.05,1.05+s*.16,.365,.2)); add('orange',xc(.835,.3,.17,.022,.04,12));
-  // ---- electronics tray behind the hoop: motor controller, computer, remote-stop receiver ----
-  add('black',bx(.25,.004,.62,.65,.347,0));
-  add('alu',bx(.18,.05,.19,.65,.375,.17)); for(let i=0;i<9;i++) add('alu',bx(.17,.016,.004,.65,.408,.09+i*.02));
-  add('dark',bx(.13,.07,.13,.65,.385,-.2)); for(let i=0;i<7;i++) add('dark',bx(.12,.012,.004,.65,.426,-.254+i*.018)); add('dark',bx(.17,.035,.11,.65,.367,-.02));
-  add('orange',pipe([v(.835,.3,.155),v(.8,.33,.15),v(.77,.385,.15),v(.74,.385,.15)],.007,12,6)); add('orange',pipe([v(.835,.3,.185),v(.8,.335,.19),v(.77,.385,.19),v(.74,.385,.19)],.007,12,6));
-  for(let i=0;i<3;i++) add('orange',pipe([v(.56,.375,.13+i*.04),v(.5,.375,.12+i*.03),v(.43,.36,.02+i*.025),v(.38,.335,-.03+i*.02)],.006,12,6));
-  // ---- motor bay: the motor on its plate, chain to the axle sprocket under a scatter shield ----
-  const MC=[.33,.25], AC=[0,RW], r1=.02, r2=.12, ZCH=.09;
-  add('dark',zc(MC[0],MC[1],-.02,.09,.125,28)); for(let i=0;i<6;i++) add('alu',zc(MC[0],MC[1],-.075+i*.022,.0935,.005,28)); add('steel',zc(MC[0],MC[1],.07,.011,.07,10)); add('steel',zc(MC[0],MC[1],ZCH,r1,.012,14));
-  add('alu',bx(.4,.205,.006,.325,.2375,.047)); add('alu',zc(0,RW,0,.05,.2,20)); for(const s of [-1,1]) add('alu',bx(.25,.205,.008,0,.2375,s*.14)); add('steel',zc(0,RW,ZCH,r2,.006,36));
-  { const ux=MC[0]-AC[0], uy=MC[1]-AC[1], d=Math.hypot(ux,uy), be=Math.atan2(uy,ux), ga=Math.acos((r2-r1)/d);
-    const loop=(off,a0,a1)=>{ const o=[]; for(let i=0;i<=22;i++){ const a=be+ga+(2*PI-2*ga)*i/22; if(a0===undefined||(a>=a0&&a<=a1)) o.push([AC[0]+Math.cos(a)*(r2+off),AC[1]+Math.sin(a)*(r2+off)]); }
-      if(a0===undefined) for(let i=0;i<=8;i++){ const a=be-ga+2*ga*i/8; o.push([MC[0]+Math.cos(a)*(r1+off),MC[1]+Math.sin(a)*(r1+off)]); } return o; };
-    const ring=(a,b)=>{ const sh=new T.Shape(); a.forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1])); if(b){ const h=new T.Path(); b.forEach((p,i)=>i?h.lineTo(p[0],p[1]):h.moveTo(p[0],p[1])); sh.holes.push(h); } return sh; };
-    add('dark',new T.ExtrudeGeometry(ring(loop(.007),loop(-.004)),{depth:.012,bevelEnabled:false}).translate(0,0,ZCH-.006));
-    const top=[MC[0]+Math.cos(be+ga)*(r1+.02),MC[1]+Math.sin(be+ga)*(r1+.02)], top2=[MC[0]+Math.cos(be+ga)*(r1+.024),MC[1]+Math.sin(be+ga)*(r1+.024)];
-    const g0=[top].concat(loop(.02,0,be+ga+3.3)), g1=[top2].concat(loop(.024,0,be+ga+3.3));
-    add('alu',new T.ExtrudeGeometry(ring(g1.concat(g0.slice().reverse())),{depth:.05,bevelEnabled:false}).translate(0,0,ZCH-.025)); }
-  // ---- switch panel on the right: low-voltage, tractive and autonomous master switches, mission indicator, shutdown buttons ----
-  const lab=drawTex(1024,512,(c,w,h)=>{ c.clearRect(0,0,w,h);
-    // battery lid label (0..640 x 0..256)
-    c.fillStyle='#f2c417'; c.fillRect(0,0,640,256); c.fillStyle='#111'; c.fillRect(8,8,624,240); c.fillStyle='#f2c417'; c.beginPath(); c.moveTo(90,36); c.lineTo(168,176); c.lineTo(12+0,176); c.closePath(); c.fill(); c.fillStyle='#111'; c.beginPath(); c.moveTo(96,74); c.lineTo(70,124); c.lineTo(90,124); c.lineTo(78,160); c.lineTo(112,108); c.lineTo(92,108); c.closePath(); c.fill();
-    c.fillStyle='#f2c417'; c.font='700 46px '+DISPLAY; c.fillText('TRACTIVE SYSTEM',190,70); c.fillText('ACCUMULATOR',190,120); c.fillStyle='#fff'; c.font='600 34px '+DISPLAY; c.fillText('51.2 V DC  ·  2.56 kWh',190,170); c.fillText('LiFePO4  16S1P  ·  ISOLATE BEFORE SERVICE',24,222,600);
-    // switch panel (640..1024 x 0..256)
-    c.fillStyle='#1a1d21'; c.fillRect(640,0,384,256); const sw=[['LVMS','#d7202a'],['TSMS','#f07a1a'],['ASMS','#2a6fe0']]; sw.forEach((q,i)=>{ const x=704+i*100; c.fillStyle=q[1]; c.beginPath(); c.arc(x,96,40,0,2*PI); c.fill(); c.fillStyle='#b3131b'; c.fillRect(x-9,48,18,62); c.fillStyle='#e9e9e9'; c.font='700 30px '+DISPLAY; c.textAlign='center'; c.fillText(q[0],x,176); });
-    c.fillStyle='#02060a'; c.fillRect(668,196,170,48); c.fillStyle='#3ad6ff'; c.font='700 26px '+DISPLAY; c.fillText('TRACKDRIVE',753,229); c.fillStyle='#e9e9e9'; c.font='600 22px '+DISPLAY; c.fillText('MISSION',900,229); c.textAlign='left';
-    // number roundel (0..256 x 256..512) and small plates
-    c.fillStyle='#f4f4f2'; c.beginPath(); c.arc(128,384,124,0,2*PI); c.fill(); c.fillStyle='#111a28'; c.font='800 italic 178px '+DISPLAY; c.textAlign='center'; c.textBaseline='middle'; c.fillText('26',122,392); c.textAlign='left'; c.textBaseline='alphabetic';
-    c.fillStyle='#e9e9e9'; c.fillRect(272,272,300,96); c.fillStyle='#111'; c.font='700 40px '+DISPLAY; c.fillText('REMOTE STOP',292,312); c.font='600 28px '+DISPLAY; c.fillText('RES · 2.4 GHz',292,350);
-    c.fillStyle='#e9e9e9'; c.fillRect(272,392,300,96); c.fillStyle='#111'; c.font='700 40px '+DISPLAY; c.fillText('AI COMPUTER',292,432); c.font='600 28px '+DISPLAY; c.fillText('12 V · CAN · ETH',292,470); },false);
-  const labM=std({map:lab,transparent:true,roughness:.45,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}), dec=(w,h,u0,u1,v0,v1)=>uvRange(new T.PlaneGeometry(w,h),u0,u1,v0,v1), LB=[];
-  LB.push(dec(.34,.136,0,.625,.5,1).rotateX(-PI/2).rotateY(-PI/2).translate(1.05,.3595,0));                                // battery lid
-  add('dark',bx(.27,.13,.006,.36,.245,.342)); LB.push(dec(.26,.12,.625,1,.5,1).translate(.36,.245,.3455)); for(let i=0;i<3;i++) add('body',bx(.012,.05,.016,.2733+i*.0677,.268,.352));
-  LB.push(dec(.1,.032,.2656,.5586,.2813,.4688).rotateX(-PI/2).rotateY(-PI/2).translate(.65,.3855,-.02)); LB.push(dec(.1,.032,.2656,.5586,.0469,.2344).rotateX(-PI/2).rotateY(-PI/2).translate(.65,.4205,-.2));
-  for(const s of [-1,1]){ add('yellow',zc(HX,.5,s*.342,.032,.008,18)); add('body',zc(HX,.5,s*.352,.02,.022,14)); }                  // shutdown buttons, one each side
-  // ---- on the hoop: stereo camera, GNSS, remote-stop antenna, status lights ----
-  { const cg=merge([bx(.032,.03,.175,0,0,0),xc(-.03,.02,0,.006,.05,6)]), ln=merge([xc(.017,0,-.06,.011,.006,14),xc(.017,0,.06,.011,.006,14)]); const t=-.2; cg.rotateZ(t); ln.rotateZ(t); cg.translate(CAM_EYE.x-.02,CAM_EYE.y,0); ln.translate(CAM_EYE.x-.02,CAM_EYE.y,0); add('black',cg); add('lens',ln);
-    add('alu',bx(.075,.006,.05,HX+.03,1.096,0)); add('alu',bx(.006,.04,.05,HX+.064,1.078,0)); tb(v(HX,.985,-.216),v(HX,.985,.216),.0095); add('white',new T.CylinderGeometry(.036,.04,.02,18).translate(HX-.045,1.14,0)); add('alu',bx(.06,.004,.06,HX-.035,1.128,0));
-    add('black',cyl(v(HX-.02,1.02,-.2),v(HX-.02,1.185,-.2),.0035,6)); add('black',cyl(v(HX-.02,1.0,-.2),v(HX-.02,1.04,-.2),.009,8));
-    add('dark',pipe([v(CAM_EYE.x-.05,1.06,.02),v(HX+.01,1.09,.08),v(HX+.012,1.0,.215),v(HX+.014,.7,.3),v(HX+.014,.42,.325),v(.7,.37,.3)],.004,30,5)); }
+  // ---- frame draft 3 with its body, wheels and suspension: the triangles come from the 3D page (car3d.js) ----
+  const D3=window.CAR3D, raw=atob(D3.data); let at=0; const num=()=>{ let v=0, m=1, b; do{ b=raw.charCodeAt(at++); v+=(b&127)*m; m*=128; }while(b&128); return v&1?-(v+1)/2:v/2; };
   assiMat=B({color:0x2a2d31}); tsalMat=B({color:0x0f3a18}); brakeMat=B({color:0x4a0d10});
-  const assiG=[bx(.014,.12,.03,HX,.8,.297),bx(.014,.12,.03,HX,.8,-.297),bx(.012,.034,.12,-.142,.475,0)];
-  mesh(merge(assiG),assiMat,0,0,0,bodyG,{cast:false}); mesh(new T.CylinderGeometry(.022,.022,.036,14).translate(HX-.03,1.066,0),tsalMat,0,0,0,bodyG,{cast:false}); add('alu',bx(.012,.03,.012,HX-.03,1.094,0));
-  mesh(bx(.012,.03,.15,-.142,.42,0),brakeMat,0,0,0,bodyG,{cast:false}); add('black',bx(.004,.13,.18,-.136,.44,0)); add('black',bx(.004,.11,.02,-.13,.385,.06)); add('black',bx(.004,.11,.02,-.13,.385,-.06));
-  // ---- bodywork: nose cone, hood, side panels (no wings: aerodynamic devices are not allowed) ----
-  add('body',loft([[2.385,0,.03,.215,.275,2.2],[2.34,0,.085,.18,.312,2.6],[2.24,0,.15,.14,.356,3],[2.1,0,.205,.11,.386,3.6],[1.94,0,.245,.095,.4,4.2],[1.925,0,.245,.095,.4,4.2]],28));
-  add('body',loft([[1.925,0,.232,.335,.4,5],[1.575,0,.262,.338,.414,5],[1.33,0,.268,.34,.424,5]],20));
-  add('accent',loft([[2.36,0,.022,.27,.302,2],[2.24,0,.04,.33,.3605,2],[2.1,0,.05,.37,.3905,2],[1.93,0,.055,.39,.4045,2],[1.575,0,.055,.4,.4185,2],[1.335,0,.055,.41,.4285,2]],10));
-  const sideT=drawTex(1024,424,(c,w,h)=>{ c.clearRect(0,0,w,h); c.textBaseline='alphabetic'; c.font='800 italic 150px '+DISPLAY; const wa=c.measureText('UB').width, x=34;
-    c.fillStyle='#ff3b44'; c.fillText('UB',x,142); c.fillStyle='#ffffff'; c.fillText('FALCONS',x+wa+6,142); c.fillStyle='#3a93dd'; c.fillRect(x+4,166,w-2*x-8,7); c.fillStyle='#e3262f'; c.fillRect(x+4,177,w-2*x-8,4);
-    c.fillStyle='#e8ecf0'; c.font='600 94px '+DISPLAY; c.fillText('UNIVERSITY OF BIRMINGHAM',x+2,282,w-2*x); c.fillText('DUBAI',x+2,384); const wd=c.measureText('DUBAI').width; c.fillStyle='#9fb2c6'; c.font='600 50px '+DISPLAY; c.textAlign='right'; c.fillText('ELECTRIC · DRIVERLESS',w-x,378,w-2*x-wd-60); c.textAlign='left'; },false);
-  const decal=std({map:sideT,transparent:true,roughness:.4,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-  for(const s of [-1,1]){ const sh=new T.Shape(); [[1.29,.09],[1.29,.365],[1.235,.42],[.5,.42],[.5,.09]].forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1])); add('panel',new T.ExtrudeGeometry(sh,{depth:.004,bevelEnabled:false}).translate(0,0,s*.343-.002));
-    const dg=new T.PlaneGeometry(.78,.323); if(s<0) dg.rotateY(PI); mesh(dg,decal,.895,.255,s*.3465,bodyG,{cast:false});
-    LB.push(dec(.16,.16,0,.25,0,.5).rotateY(s>0?.25:PI-.25).translate(2.03,.25,s*.2265)); }
-  LB.push(dec(.14,.14,0,.25,0,.5).rotateX(-PI/2).rotateY(PI/2).rotateZ(-.2).translate(2.2,.372,0));
-  mesh(merge(LB),labM,0,0,0,bodyG,{cast:false});
-  // a slim LED strip under the camera for night running, with a real spotlight
-  M.ledBar=B({color:0x333333}); mesh(bx(.012,.016,.3,HX+.014,.985,0),M.ledBar,0,0,0,bodyG,{cast:false});
-  M.headLight=new T.SpotLight(0xfff4e0,0,60,.55,.55,1.2); M.headLight.position.set(1.2,1.0,0); M.headLight.target.position.set(12,0,0); carG.add(M.headLight); carG.add(M.headLight.target);
-  for(const k in G) mesh(merge(G[k]),MT[k],0,0,0,bodyG);
+  const tyreT=drawTex(2048,128,(c,w,h)=>{ c.clearRect(0,0,w,h); c.textBaseline='middle'; c.textAlign='center'; const put=(t,u,z,col)=>{ c.save(); c.translate(u*w,h*.477); c.rotate(PI); c.font='800 '+z+'px '+DISPLAY; c.fillStyle=col; c.fillText(t,0,0); c.restore(); };
+    for(const o of [0,.5]){ put('UBFALCONS',.13+o,96,'#e9e9e9'); put('18.0 x 6.0-10',.375+o,52,'#c9cacb'); } },true);
+  const CM={coatred:red,coatblue:blue,coatnavy:navy,shell,lampblue:assiMat,lampgreen:tsalMat,tyretext:std({map:tyreT,transparent:true,roughness:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})};
+  const matOf=k=>{ if(!CM[k]){ const q=D3.mats[k]; CM[k]=q[3]>.4?phys({color:q[0],roughness:q[1],metalness:q[2],clearcoat:q[3],clearcoatRoughness:.12}):std({color:q[0],roughness:q[1],metalness:q[2]}); } return CM[k]; };
+  const GEO={}; for(const [g,k,nv,nt,W] of D3.head){ const c=[]; for(let j=0;j<W;j++){ const a=new Float32Array(nv); let v=0; for(let i=0;i<nv;i++) a[i]=v+=num(); c.push(a); }
+    const Pp=new Float32Array(nv*3), Nn=new Float32Array(nv*3), Uu=new Float32Array(nv*2), I=new (nv>65535?Uint32Array:Uint16Array)(nt*3); for(let i=0;i<nv;i++){ const l=Math.hypot(c[3][i],c[4][i],c[5][i])||1; for(let j=0;j<3;j++){ Pp[i*3+j]=c[j][i]/1e4; Nn[i*3+j]=c[3+j][i]/l; } if(W>6){ Uu[i*2]=c[6][i]/4000; Uu[i*2+1]=c[7][i]/4000; } }
+    { let v=0; for(let i=0;i<nt*3;i++) I[i]=v+=num(); } const q=new T.BufferGeometry(); q.setAttribute('position',new T.BufferAttribute(Pp,3)); q.setAttribute('normal',new T.BufferAttribute(Nn,3)); q.setAttribute('uv',new T.BufferAttribute(Uu,2)); q.setIndex(new T.BufferAttribute(I,1)); (GEO[g]=GEO[g]||[]).push([q,k]); }
+  const hang=(g,parent)=>GEO[g].forEach(([q,k])=>mesh(q,matOf(k),0,0,0,parent,{cast:!/tyretext|lamp|lens/.test(k)}));
+  hang('fix',bodyG); hang('body',bodyG);
+  // wheels: front ones steer, all four turn. The tie rods follow the rack
+  const tieG=new T.CylinderGeometry(.008,.008,1,8), RK=D3.points.rack, AR=D3.points.arm;
+  for(const ax of [0,1]) for(const s of [-1,1]){ const C=v(ax?0:1.53,.225,s*.61), sg=new T.Group(), wm=new T.Group(), lr=s<0?'L':'R'; sg.position.copy(C); carG.add(sg); sg.add(wm); hang((ax?'hubR':'hubF')+lr,sg); hang('wheel'+lr,wm); wheels.push(wm);
+    if(ax===0){ steerG.push(sg); const m=new T.Mesh(tieG,matOf('alu')), T0=v(RK[0],RK[1],s*RK[2]), arm=v(AR[0],AR[1],s*AR[2]); m.castShadow=true; carG.add(m); tieRods.push({m,inner:T0,arm,C,a:new T.Vector3(),b:new T.Vector3()}); setSeg(m,T0,C.clone().add(arm)); } }
+  { const t=drawTex(1024,205,(c,w,h)=>{ c.clearRect(0,0,w,h); c.textBaseline='middle'; c.font='800 182px '+DISPLAY; const a=c.measureText('UB').width, b=c.measureText('FALCONS').width, x=(w-a-b)/2; c.fillStyle='#e4000f'; c.fillText('UB',x,h*.54); c.fillStyle='#2484c6'; c.fillText('FALCONS',x+a,h*.54); },false);
+    mesh(new T.PlaneGeometry(.33,.066).rotateY(-PI/2),std({map:t,transparent:true,roughness:.5,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),-.1686,.236,0,bodyG,{cast:false}); }
+  // only in the game: a brake light on the back plate, a strip of light under the camera and a lamp in the nose for the night
+  mesh(bx(.008,.02,.16,-.173,.335,0),brakeMat,0,0,0,bodyG,{cast:false});
+  M.ledBar=B({color:0x333333}); mesh(bx(.01,.008,.16,.803,.927,0),M.ledBar,0,0,0,bodyG,{cast:false});
+  M.headLight=new T.SpotLight(0xfff4e0,0,60,.55,.55,1.2); M.headLight.position.set(2.3,.42,0); M.headLight.target.position.set(12,-.4,0); carG.add(M.headLight); carG.add(M.headLight.target);
   carG.traverse(o=>{ if(o.isMesh) o.receiveShadow=true; });
   // soft contact shadow under the car
   { const g=new T.PlaneGeometry(3.1,1.95).rotateX(-PI/2); const m=new T.Mesh(g,new T.MeshBasicMaterial({map:TX.pool,color:0x000000,transparent:true,opacity:.5,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-30})); m.position.set(.8,.008,0); m.renderOrder=1; carG.add(m); M.carShadow=m; }
@@ -2197,7 +2095,7 @@ function buildOverlays(){
    Dynamic bicycle model (blends to kinematic at walking pace), Pacejka-style tyres, load transfer.
    Powertrain as on the real car: one 6 kW / 25 N·m motor through a 6:1 chain to the rear axle
    (612 N at the tyres, power-limited above 35 km/h), regenerative braking up to 100 A, a 51.2 V 2.56 kWh battery,
-   and no reverse (the rules forbid driving backwards under power). No wings, so no downforce.
+   Backwards only at walking speed and only by remote (the real car has no reverse: the rules forbid driving backwards under power). No wings, so no downforce.
    The autonomous system follows the rule book's states: Off, Ready, Driving, Finished, Emergency.
    car.x/z is the centre of mass; the 3D model's origin is the rear axle (b behind it).
    ===================================================================== */
@@ -2212,13 +2110,14 @@ const PHYS={lock:false,coneHits:false,onHit:null,onKerb:null,onCone:null,onStuck
 const tyre=a=>{ const x=VEH.B*a; return Math.sin(VEH.C*Math.atan(x-VEH.E*(x-Math.atan(x)))); };
 let axS=0;
 const fwdX=()=>Math.cos(car.psi), fwdZ=()=>Math.sin(car.psi);
-function placeAt(x,z,psi,keepSpeed){ car.x=x; car.z=z; car.psi=psi; if(!keepSpeed){ car.u=0; car.vl=0; car.r=0; } car.delta=0; car.gear=1; car.stuck=0; axS=0; camSnap=true; }
+function placeAt(x,z,psi,keepSpeed){ car.x=x; car.z=z; car.psi=psi; if(!keepSpeed){ car.u=0; car.vl=0; car.r=0; } car.delta=0; car.gear=1; car.stuck=0; car.rev=false; car.revT=0; axS=0; camSnap=true; }
 function speed(){ return Math.hypot(car.u,car.vl); }
 function chargeBattery(){ car.wh=0; car.soc=1; car.kw=0; car.amp=0; car.peakKw=0; car.volt=52.8; }
 
 function physStep(dt){
   const p=VEH, auto=car.mode==='auto';
-  let steerT=0, thr=0, brk=0, ebs=0;
+  let steerT=0, thr=0, brk=0, ebs=0, back=0;
+  if(auto||PHYS.lock) car.rev=false;
   const sp=Math.hypot(car.u,car.vl);
   if(auto){
     if(car.as==='ready') car.readyT+=dt;
@@ -2238,7 +2137,13 @@ function physStep(dt){
     }
     else if(car.as==='emergency') ebs=1;
     else { brk=1; car.vT=0; }                                   // Off, Ready, Finished: held on the brakes
-  } else if(!PHYS.lock){ steerT=ctl.steer; thr=ctl.thr; brk=ctl.brk; ebs=ctl.hb; }
+  } else if(!PHYS.lock){ steerT=ctl.steer; thr=ctl.thr; brk=ctl.brk; ebs=ctl.hb;
+    if(!car.rev){ car.revT=brk>.4&&thr<.1&&!ebs&&Math.abs(car.u)<.12?(car.revT||0)+dt:0; if(car.revT>.22) car.rev=true; }
+    if(car.rev){ const still=car.u>-.06;
+      if(ebs||(still&&brk<.05)) car.rev=false;                              // let go, or the emergency brake
+      else if(thr>.05){ if(still) car.rev=false; else { brk=Math.max(.45,thr); thr=0; } }      // forward again: stop first
+      else if(brk>.05){ back=brk; brk=0; } else brk=.25; }
+    if(!car.rev&&car.revT>.22) car.revT=0; }
   else brk=1;
   if(ebs){ thr=0; brk=1; }
   car.ebs=!!ebs;
@@ -2249,8 +2154,9 @@ function physStep(dt){
   const surf=car.surf, mu=MU[surf], crr=CRR[surf], W=p.m*9.81;
   const Nf=Math.max(80,(W*p.b-p.m*axS*p.h)/p.L), Nr=Math.max(80,(W*p.a+p.m*axS*p.h)/p.L);
   const maxF=mu*Nf, maxR=mu*Nr, sgn=car.u>=0?1:-1, moving=Math.abs(car.u)>.05;
-  // motor: constant torque, then constant power; no reverse
+  // motor: constant torque, then constant power; backwards at walking speed, by remote only
   let Fdrv=car.soc>0?thr*Math.min(p.F,p.P/Math.max(car.u,1))*clamp((p.vmax-car.u)*1.2,0,1):0;
+  if(back) Fdrv=car.soc>0?-back*p.F*.6*clamp((2.8+car.u)*1.4,0,1):0;
   // traction and stability control: never let drive force eat the grip the rear tyres need for cornering
   const ua0=Math.max(Math.abs(car.u),1.2), arPre=-Math.atan2(car.vl-p.b*car.r,ua0), fyNeed=Math.abs(tyre(arPre))*maxR*sstep(1.5,4.5,car.u);
   if((CFG.assist||auto)&&Fdrv>0){ const lim=Math.sqrt(Math.max(0,maxR*maxR-fyNeed*fyNeed))*.92; if(Fdrv>lim) Fdrv=lim; }
@@ -2277,7 +2183,7 @@ function physStep(dt){
   car.slipF=Math.abs(af)*w; car.slipR=Math.abs(ar)*w; car.spin=spin; car.hbOn=!!ebs&&moving; car.braking=brk>.1&&(moving||auto); car.thr=thr; car.brk=brk; car.v=car.u; car.regen=Freg>20;
   car.wheelA+=car.u/p.R*dt; car.wheelAR+=(car.u/p.R+(spin?18*spin:0))*dt;
   // battery: electrical power in or out, pack voltage sagging with current
-  const pe=Fdrv>0?Fdrv*Math.max(car.u,0)/p.eta+60:(Freg>0?-Freg*car.u*p.eta:60);
+  const pe=Fdrv?Math.abs(Fdrv*car.u)/p.eta+60:(Freg>0?-Freg*car.u*p.eta:60);
   car.kw+=(pe/1000-car.kw)*Math.min(1,dt*12); car.wh+=pe*dt/3600; car.soc=clamp(1-car.wh/p.Wh,0,1); if(car.kw>car.peakKw) car.peakKw=car.kw;
   const ocv=46+7.2*clamp(car.soc*1.4,0,1)-(car.soc<.1?(.1-car.soc)*40:0); car.amp=car.kw*1000/Math.max(ocv,30); car.volt=ocv-car.amp*.028;
   collide(dt);
@@ -2357,7 +2263,7 @@ function syncCar(time,dt){
   const auto=car.mode==='auto'&&!demoDrive, c=Math.cos(car.psi), s=Math.sin(car.psi);
   carG.position.set(car.x-c*VEH.b,.03,car.z-s*VEH.b); carG.rotation.y=-car.psi;
   steerG.forEach(g=>g.rotation.y=-car.delta); poseSteer(car.delta);
-  wheels[0].rotation.z=wheels[1].rotation.z=-car.wheelA; wheels[2].rotation.z=wheels[3].rotation.z=-car.wheelAR;
+  wheels[0].rotation.z=wheels[1].rotation.z=-car.wheelA*VEH.R/.225; wheels[2].rotation.z=wheels[3].rotation.z=-car.wheelAR*VEH.R/.225;
   // suspension: damped springs chasing the load transfer, plus kerb and rough-ground heave
   const tp=clamp(car.ax*.0034,-.045,.03), tr=clamp(-car.ay*.003,-.04,.04);
   // (small fixed steps: the springs would run away on a slow frame otherwise)
@@ -2627,7 +2533,7 @@ function drawSpeedo(){
   if(rg>.02){ c.strokeStyle='#3ad6ff'; c.beginPath(); c.arc(cx,cy,R-58,PI*1.5-PI*.65*rg,PI*1.5); c.stroke(); }
   else if(br>.05&&Math.abs(car.u)>.2){ c.strokeStyle='#ff5a5f'; c.beginPath(); c.arc(cx,cy,R-58,PI*1.5-PI*.65*br,PI*1.5); c.stroke(); }
   c.fillStyle='#f3f5f7'; c.font='800 italic 88px '+DISPLAY; c.fillText(Math.round(v),cx,cy-2);
-  c.fillStyle='rgba(255,255,255,.6)'; c.font='600 18px '+DISPLAY; c.fillText(mph?'MPH':'KM/H',cx,cy+44);
+  c.fillStyle='rgba(255,255,255,.6)'; c.font='600 18px '+DISPLAY; if(car.rev) c.fillStyle='#ffc41f'; c.fillText(car.rev?'REVERSE':mph?'MPH':'KM/H',cx,cy+44);
   const kw=Math.abs(car.kw)<.12?0:car.kw; c.fillStyle=car.ebs?'#ff5a5f':kw<0?'#3ad6ff':'#3ddc84'; c.font='700 24px '+DISPLAY; c.fillText(car.ebs?'EBS':(kw<0?'−':'')+Math.abs(kw).toFixed(1)+' kW',cx,cy+72);
   // battery
   const bw=96, bh=13, bx0=cx-bw/2-14, by=cy+97; c.lineWidth=2; c.strokeStyle='rgba(255,255,255,.5)'; c.strokeRect(bx0,by,bw,bh); c.fillStyle='rgba(255,255,255,.5)'; c.fillRect(bx0+bw+1,by+4,3,5);
@@ -2837,11 +2743,11 @@ function setupMode(m){
   const go=coarse?'Tap GO':padActive?'A sends GO · B is the emergency stop':'G sends GO · Space is the emergency stop · C camera';
   if(m==='free'){ car.mode='manual'; car.as='off'; placeAt(START.x,START.z,START.psi); setCam(CFG.camMode||'chase');
     SPOTS.forEach(s=>{ s.done=!!SAVE.found[s.n]; MAPICONS.push({x:s.x,z:s.z,kind:'spot',get done(){ return s.done; }}); }); TRAPS.forEach(t=>MAPICONS.push({x:t.x,z:t.z,kind:'trap'}));
-    hint(padActive?'RT go · LT brake · A emergency brake · Y camera · Menu to pause':coarse?'Use the pedals · tap II to pause':'W A S D drives it by remote · Space emergency brake · C camera · Esc pause',8); nextHint='No reverse gear on this car: R puts it back on the road · find the '+SPOTS.length+' landmarks'; }
+    hint(padActive?'RT go · LT brake · A emergency brake · Y camera · Menu to pause':coarse?'Use the pedals · tap II to pause':'W A S D drives it by remote · Space emergency brake · C camera · Esc pause',8); nextHint=backHow()+(coarse&&!padActive?'':' · R puts it back on the road')+' · find the '+SPOTS.length+' landmarks'; }
   else if(tt){ car.mode='manual'; car.as='off'; planSpeeds(LAP,1); placeOnLap(N-16); setCam(CFG.camMode||'chase');
     GAME.next=0; GAME.splits=[]; GAME.times=[]; GAME.rec=[]; GAME.recT=0; GAME.cd=4; GAME.finishT=0; GAME.srec=[]; GAME.sesT=0; GAME.srecT=1; GAME.lapStarts=[0]; PHYS.lock=true; setGateState(0); GH.i=0; AH.i=0; DI=0; GAME.delta=null; $('c5').hidden=!AI_LAPS;
     MAPICONS.push({get x(){ return GATES[GAME.next].x; },get z(){ return GATES[GAME.next].z; },kind:'gate'}); if(SAVE.ghost) MAPICONS.push({get x(){ return ghostG.position.x; },get z(){ return ghostG.position.z; },kind:'ghost'}); if(AI_LAPS) MAPICONS.push({get x(){ return aiG.position.x; },get z(){ return aiG.position.z; },kind:'ai'});
-    $('k1').textContent='Lap'; $('k2').textContent='Time'; $('k3').textContent='Best'; $('k4').textContent='Cones'; $('k5').textContent='vs AI'; hint((AI_LAPS?'You have the remote: beat the car when it drives itself (amber ghost) · ':'')+(coarse?'blue gates in order · 3 laps':'blue gates in order · 3 laps · R resets to the last gate'),8); }
+    $('k1').textContent='Lap'; $('k2').textContent='Time'; $('k3').textContent='Best'; $('k4').textContent='Cones'; $('k5').textContent='vs AI'; hint((AI_LAPS?'You have the remote: beat the car when it drives itself (amber ghost) · ':'')+(coarse?'blue gates in order · 3 laps':'blue gates in order · 3 laps · R resets to the last gate'),8); nextHint=backHow()+' when the car stands still'; }
   else if(m==='track'){ car.mode='auto'; car.as='off'; planSpeeds(LAP,GAME.pace/100); placeOnLap(N-14); GAME.mapping=!GAME.noMap; car.vcap=GAME.mapping?VMAP:99; GAME.phase='checks'; setCam('chase');
     $('k1').textContent='Lap'; $('k2').textContent='Lap time'; $('k3').textContent='Total'; $('k4').textContent='Cones'; $('k5').textContent='Pace'; $('c5').hidden=false; hint(go+(coarse?'':' · [ ] pace · X fast-forward'),10); }
   else if(m==='accel'){ car.mode='auto'; car.as='off'; planSpeeds(ACC,1); placeOnLap(ACC.i0-4); GAME.phase='checks'; setCam('chase');
@@ -2878,7 +2784,7 @@ GAME.menuAct=a=>{
     const h=document.createElement('div'); h.id='photoHint'; h.className='toast'; h.style.cssText='position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:30;font-size:14px'; h.textContent='Photo mode · drag to frame, scroll to zoom · Esc to go back'; $('app').appendChild(h); setTimeout(()=>{ if(h.parentNode) h.remove(); },3500); }
 };
 GAME.endPhoto=()=>{ const h=$('photoHint'); if(h) h.remove(); $('hud').hidden=false; setCam(GAME.photoPrev||'chase'); GAME.state='paused'; showScreen('pause'); };
-GAME.respawn=()=>{ if(GAME.mode==='free'){ respawnOnRoad(); toast('Back on the road','Pushed back by hand: the car has no reverse'); }
+GAME.respawn=()=>{ if(GAME.mode==='free'){ respawnOnRoad(); toast('Back on the road',''); }
   else if(GAME.mode==='tt'&&GAME.cd<=0&&!GAME.finishT){ const g=GAME.next>0?GATES[GAME.next-1]:null, i=g?g.i:N-16; placeOnLap(i); toast('Reset to checkpoint',''); } };
 /* ---------- the operator's remote: GO, the emergency stop, the pace ---------- */
 GAME.go=()=>{ if(!isMission(GAME.mode)||GAME.state!=='playing'||GAME.phase!=='ready') return;
@@ -2950,11 +2856,12 @@ function missionResults(){ GAME.state='results'; audioMute(true); siren(false); 
   persist(); $('resGoal').textContent=goal; $('resNew').hidden=!isNew; showScreen('results'); }
 
 /* ---------- per-frame game logic ---------- */
+const backHow=()=>padActive?'Hold LT to go backwards':coarse?'Hold the brake to go backwards':'Hold S to go backwards';
 GAME.step=dt=>{
   const m=GAME.mode, x0=GAME.px, z0=GAME.pz; GAME.px=car.x; GAME.pz=car.z;
   if(GAME.edgeT>0) GAME.edgeT-=dt;
-  // nosed into something by remote: there is no reverse to back out with
-  if((m==='free'||m==='tt')&&GAME.state==='playing'&&!PHYS.lock){ if(ctl.thr>.5&&Math.abs(car.u)<.25) GAME.jamT=(GAME.jamT||0)+dt; else GAME.jamT=0; if(GAME.jamT>1.3){ GAME.jamT=-5; toast('No reverse gear',coarse?'Pause and restart to get going again':padActive?'Press X to be put back on the '+(m==='tt'?'track':'road'):'Press R to be put back on the '+(m==='tt'?'track':'road'),2600); } }
+  // nosed into something by remote: say how to get out
+  if((m==='free'||m==='tt')&&GAME.state==='playing'&&!PHYS.lock){ if(ctl.thr>.5&&Math.abs(car.u)<.25) GAME.jamT=(GAME.jamT||0)+dt; else GAME.jamT=0; if(GAME.jamT>1.3){ GAME.jamT=-5; toast('Stuck?',backHow()+(coarse&&!padActive?'':padActive?', or press X':', or press R'),2600); } }
   if(m==='free'&&GAME.state==='playing'){
     for(const s of SPOTS){ if(s.done) continue; if((car.x-s.x)**2+(car.z-s.z)**2<s.r*s.r){ s.done=true; SAVE.found[s.n]=1; persist(); const n=SPOTS.filter(q=>q.done).length; toast('Discovered: '+s.n,n+' of '+SPOTS.length+' landmarks',3200); oneShot('find'); } }
     for(const t of TRAPS){ const d=Math.hypot(car.x-t.x,car.z-t.z); if(d<13&&!t.cool&&speed()>4){ t.cool=true; const v=kmh(speed()), u=UNIT(), best=SAVE.traps[t.n]||0, bv=CFG.units==='mph'?best*2.23694/3.6:best;
