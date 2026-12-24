@@ -107,6 +107,8 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 .test .num{text-align:right;font-variant-numeric:tabular-nums}
 #tests .more{background:var(--softer);border-bottom:1px solid var(--hair)}#tests .more .cell{border-top:0;padding-top:8px;padding-bottom:10px}#tests .more .note{padding-top:10px;border-top:1px solid var(--hair)}
 #tests .lead{padding:0 16px 14px;line-height:1.45}
+#tests,#tests .top{background:var(--panel2)}#tests .top{position:sticky;top:0;z-index:1}
+@media (hover:hover) and (pointer:fine){.test{min-height:34px}}
 .two{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid var(--hair)}
 .two div{padding:9px 10px 10px 16px;border-left:1px solid var(--hair)}.two div:first-child{border-left:0}
 .two dt{font-size:13px;color:var(--mute);line-height:1.3}.two dd{font:700 26px/1 var(--head);font-variant-numeric:tabular-nums;margin-top:3px}

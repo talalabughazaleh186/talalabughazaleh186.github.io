@@ -5,15 +5,16 @@ import BIN from './data/strength.bin';
 import { T, D, mm, ease } from './util.js';
 
 export const LIMIT = 120;
-// n name, t what happens, f Fusion, a ANSYS (highest of the checks), all in MPa; load arrows: [from point, direction]
+// n name, t what happens, a ANSYS (the main check, shown in the list and as colours), f Fusion (second check), highest of each, all in MPa; load arrows: [from point, direction]
 export const TESTS = [
-  { id: 'bump', n: 'Hit a bump', t: 'All four wheels hit a big bump at the same time, 3 times the weight of the car.', f: 68, a: 60 },
-  { id: 'stop', n: 'Emergency stop', t: 'The car brakes as hard as it can and all the push goes through the front.', f: 94, a: 98 },
-  { id: 'brake_turn', n: 'Brake and turn', t: 'The car brakes hard while it turns.', f: 54, a: 54 },
-  { id: 'corner', n: 'Fast corner', t: 'The car goes round a corner as fast as the tyres can hold.', f: 13, a: 10 },
-  { id: 'side', n: 'Battery, side push', t: 'A side crash: the battery pushes sideways with 40 times its weight.', f: 107, a: 102 },
+  { id: 'bump', n: 'Hit a bump', t: 'All four wheels hit a big bump at the same time, 3 times the weight of the car.', f: 66, a: 61 },
+  { id: 'stop', n: 'Emergency stop', t: 'The car brakes as hard as it can and all the push goes through the front.', f: 93, a: 97 },
+  { id: 'brake_turn', n: 'Brake and turn', t: 'The car brakes hard while it turns.', f: 54, a: 55 },
+  { id: 'corner', n: 'Fast corner', t: 'The car goes round a corner as fast as the tyres can hold.', f: 13, a: 13 },
+  { id: 'side', n: 'Battery, side push', t: 'A side crash: the battery pushes sideways with 40 times its weight.', f: 106, a: 102 },
   { id: 'front', n: 'Battery, front push', t: 'A front crash: the battery pushes forward with 40 times its weight.', f: 113, a: 88 },
-  { id: 'motor', n: 'Motor, side push', t: 'A side crash: the motor pushes sideways with 40 times its weight.', f: 66, a: 71 },
+  { id: 'motor', n: 'Motor, side push', t: 'A side crash: the motor pushes sideways with 40 times its weight.', f: 109, a: 111 },
+  { id: 'motor_front', n: 'Motor, front push', t: 'A front crash: the motor pushes forward with 40 times its weight.', f: 103, a: 104 },
   { id: 'twist', n: 'Twist', t: 'One front wheel goes up and the other goes down, so the frame is twisted.', f: 59, a: 34 }
 ];
 const STOPS = [[0, '#2f66ad'], [0.1, '#3aa3d8'], [0.25, '#8fd0b0'], [0.45, '#f6d743'], [0.75, '#f58a1f'], [1, '#e4000f']];
@@ -50,7 +51,8 @@ export class Strength {
       case 'corner': return W.map(p => [[p[0], p[1] + 100, 30], lt, 0.22]);
       case 'side': return [420, 600].map(x => [[x, -268, 200], [0, 1, 0]]);
       case 'front': return [-110, 110].map(y => [[665, y, 200], [-1, 0, 0]]);
-      case 'motor': return [[[1215, -135, 200], [0, 1, 0]]];
+      case 'motor': return [[[1212, -70, 180], [0, 1, 0]]];
+      case 'motor_front': return [-125, -15].map(y => [[1120, y, 180], [-1, 0, 0]]);
       default: return [[[-20, -610, 40], up, 0.3], [[-20, 610, 480], [0, 0, -1], 0.3]];
     }
   }

@@ -130,14 +130,14 @@ function startStrength() {
 }
 function pickTest(id, first) {
   S.test = id; strength.show(id); const t = TESTS.find(x => x.id === id), c = strength.c, col = new THREE.Color(), css = v => '#' + ramp(v, col).getHexString();
-  kids(tests, h('div', { class: 'top' }, h('h2', {}, 'Strength tests'), h('button', { type: 'button', class: 'x', 'aria-label': 'Close', onclick: () => setMode('look') }, icon('x'))), h('p', { class: 'lead' }, `Two computer programs pushed the frame. The red line is the limit, ${LIMIT}. Every test stays under it.`),
+  kids(tests, h('div', { class: 'top' }, h('h2', {}, 'Strength tests'), h('button', { type: 'button', class: 'x', 'aria-label': 'Close', onclick: () => setMode('look') }, icon('x'))), h('p', { class: 'lead' }, `A computer program pushed the frame. The red line is the limit, ${LIMIT}. Every test stays under it.`),
     h('div', { class: 'rows' }, TESTS.map(x => {
-      const v = Math.max(x.f, x.a), on = x.id === id, row = h('button', { type: 'button', class: 'test', 'aria-pressed': String(on), 'aria-label': `${x.n}, ${v} of ${LIMIT}`, onclick: () => pickTest(x.id) }, h('span', {}, x.n), h('span', { class: 'bar' }, h('i', { style: `width:${v / LIMIT * 100}%;background:${css(v)}` })), h('span', { class: 'num' }, v));
-      return on ? [row, h('div', { class: 'more' }, h('p', { class: 'cell' }, t.t), h('dl', { class: 'two' }, [['Fusion', t.f], ['ANSYS', t.a], ['Limit', LIMIT]].map(([k, n]) => h('div', {}, h('dt', {}, k), h('dd', {}, n)))), h('p', { class: 'cell note' }, `The frame moves ${c.move} mm. You see it ${strength.f} times bigger.`))] : row;
-    })), h('p', { class: 'cell note' }, 'The numbers are MPa. They say how hard the steel is pushed inside.'));
+      const v = x.a, on = x.id === id, row = h('button', { type: 'button', class: 'test', 'aria-pressed': String(on), 'aria-label': `${x.n}, ${v} of ${LIMIT}`, onclick: () => pickTest(x.id) }, h('span', {}, x.n), h('span', { class: 'bar' }, h('i', { style: `width:${v / LIMIT * 100}%;background:${css(v)}` })), h('span', { class: 'num' }, v));
+      return on ? [row, h('div', { class: 'more' }, h('p', { class: 'cell' }, t.t), h('dl', { class: 'two' }, [['ANSYS', t.a], ['Fusion', t.f], ['Limit', LIMIT]].map(([k, n]) => h('div', {}, h('dt', {}, k), h('dd', {}, n)))), h('p', { class: 'cell note' }, `The frame moves ${c.move} mm. You see it ${strength.f} times bigger.`))] : row;
+    })), h('p', { class: 'cell note' }, 'The numbers are MPa. They say how hard the steel is pushed inside. The list shows ANSYS. Fusion is the second check.'));
   tests.hidden = false; sheet(); if (!first) tests.querySelector('.more').scrollIntoView({ block: 'nearest' }); stage.poke(true);
-  const DIR = { side: V3(0.7, 0.42, -0.75), front: V3(0.62, 0.45, 0.8), motor: V3(-0.6, 0.45, -0.85), corner: V3(0.75, 0.35, 0.8), brake_turn: V3(0.75, 0.35, 0.8), stop: V3(0.85, 0.3, 0.75), bump: V3(0.8, 0.28, 0.85), twist: V3(0.95, 0.25, 0.45) }[id].normalize();
-  const go = d => fly({ tgt: V3(0, 0.36, 0), dir: DIR, dist: distFor(1.22, 0.66), again: () => go(0) }, d); go(first ? 1.1 : 0.9);
+  const DIR = { side: V3(0.7, 0.42, -0.75), front: V3(0.62, 0.45, 0.8), motor: V3(-0.6, 0.45, -0.85), motor_front: V3(0.5, 0.85, -0.6), corner: V3(0.75, 0.35, 0.8), brake_turn: V3(0.75, 0.35, 0.8), stop: V3(0.85, 0.3, 0.75), bump: V3(0.8, 0.28, 0.85), twist: V3(0.95, 0.25, 0.45) }[id].normalize();
+  const go = d => fly({ tgt: V3(0, 0.36, 0), dir: DIR, dist: distFor(1.22, id === 'motor_front' ? 0.98 : 0.66), again: () => go(0) }, d); go(first ? 1.1 : 0.9);
 }
 
 function startGame() { game = game || new Game($('#game')); game.enter(); chat.game(true); }      // the Drive area is the campus game, in its own frame

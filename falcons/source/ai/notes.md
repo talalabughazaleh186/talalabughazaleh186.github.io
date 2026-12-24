@@ -2,7 +2,7 @@
 - UBFalcons is the first Formula Student team at the University of Birmingham Dubai. More than 50 students work in 9 small teams (for example chassis, vehicle dynamics, electronics, drivetrain, software, manufacturing).
 - The team is making a small electric race car that drives itself. Nobody sits in it.
 - Formula Student is a contest where student teams design, build and race their own small race car. The event is Formula Student UK at Silverstone in July 2027. This car is for the class where teams bring their own self-driving car. The team also takes part with software on a shared car.
-- The car on this page is a design on a computer. It is called draft 3. It is not built yet.
+- The car on this page is a design on a computer. It is called draft 4. It is not built yet.
 - According to the latest updates from the team, the car will use the Team B frame. That is the frame shown on this page. (Team B is one of the groups in the chassis team that drew a frame.)
 - Plan: the design is frozen on 31 January 2027, building starts on 1 February, the car should roll on its own wheels by 15 April, and it leaves Dubai on 1 June 2027. Dates can change.
 - The frame was drawn in Autodesk Fusion. This page shows the same shapes as a 3D web page.
@@ -10,6 +10,7 @@
 
 # WHAT IS DECIDED AND WHAT IS NOT
 - Designed and checked: the frame, the places where things bolt on, and the wheel and suspension points.
+- Picked by the team: the motor and the motor controller.
 - First numbers, can still change: tyre make, dampers, springs, chain gears, brakes, battery, computer, steering motor, cable path.
 - On this page some parts are only stand-ins to show the size and place: hub, wheel carrier shape, brake unit, back axle, drive shafts, low voltage box, computer, steering motor, cables.
 - The body on this page (nose, covers on top, side panels) is a first idea, made for this page. The team has not designed the real body yet, so the shape, the colours and the material can change. No car number has been picked.
@@ -19,8 +20,8 @@
 
 # SIZE AND WEIGHT
 - Front axle to back axle (wheelbase): 1,530 mm. Between wheel centres left to right (track): 1,220 mm. Full width: 1,395 mm. Frame length: 2,043 mm. Highest point of the frame: 1,000 mm. Gap under the car: 52 mm, and 51 mm with the body on. The body is about 2,400 mm long.
-- Weight used for the design: 170 kg. The parts list adds up to about 154 kg, so there is some room. Frame: 29.8 kg, plus 3.25 kg of plates and brackets. Battery about 22 kg. Motor 7.3 kg. The whole body about 6 kg (guess). Four wheels with tyres about 26 kg (guess).
-- About half of the weight sits on the front wheels (51 percent).
+- Weight used for the design: 170 kg. The parts list adds up to about 158 kg, so there is some room. Frame: 29.8 kg, plus about 4.3 kg of plates and brackets. Battery about 22 kg. Motor 10.9 kg, its aluminium holder about 3 kg. The whole body about 6 kg (guess). Four wheels with tyres about 26 kg (guess).
+- About half of the weight sits on the front wheels (50 percent).
 
 # THE FRAME
 - 85 straight steel tubes and one bent main hoop, 40.7 metres of tube in total, welded together. It is called a space frame.
@@ -30,17 +31,19 @@
 - Mounts: two flat 6 mm steel plates round a post, with an 8 mm (M8) bolt. Rocker and damper brackets are 4 mm steel.
 - The kind of steel is not final. It depends on what can be bought in the UAE.
 - The frame was tested on the computer first and changed where it was too weak. What changed from draft 2 to draft 3: battery and motor bolts moved to stronger places, thicker posts, thicker first floor diagonals, a small V brace for the battery, smaller 10 inch wheels (13 inch before), new suspension points. It got 3.6 kg heavier.
+- What changed from draft 3 to draft 4: the new motor (heavier than the old one), a new aluminium holder for it, four new steel brackets in the floor corners round the motor, a new motor controller, new chain gears and a narrower chain guard. The steel tubes are exactly the same as in draft 3.
 
 # STRENGTH TESTS (computer tests, numbers in MPa, the limit is 120)
 - MPa says how hard the steel is pushed inside. The limit 120 is the strength of welded steel (180) divided by 1.5, to be safe.
-- Two programs were used: Autodesk Fusion and ANSYS (Mechanical APDL). Both say the frame passes every test. The team also has its own check with 38 cases, highest 97.
-- Highest numbers, Fusion / ANSYS: hit a big bump 68 / 60. Emergency stop 94 / 98. Brake and turn 54 / 54. Fast corner 13 / 10. Battery pushed sideways in a crash 107 / 102. Battery pushed forward in a crash 113 / 88. Motor pushed sideways in a crash 66 / 71. Twist 59 / 34.
-- The highest number of all these tests is 113, with a limit of 120: the battery pushed forward in a crash, in Fusion. In ANSYS the highest is 102. Without a crash, the highest is 98, in an emergency stop.
+- ANSYS (Mechanical APDL) is the main check: 12 tests, and the frame passes all of them. The highest is 111. Autodesk Fusion is the second check. The team also has its own check of the whole car with 38 cases, highest 96.
+- Highest numbers, ANSYS / Fusion: hit a big bump 61 / 66. Emergency stop 97 / 93. Brake and turn 55 / 54. Fast corner 13 / 13. Battery pushed sideways in a crash 102 / 106. Battery pushed forward in a crash 88 / 113. Motor pushed sideways in a crash 111 / 109. Motor pushed forward in a crash 104 / 103. Twist 34 / 59.
+- The highest number in ANSYS is the motor pushed sideways in a crash, at the bolts that hold it: 111, with a limit of 120. Without a crash, the highest is 97, in an emergency stop.
 - The crash tests push the battery or the motor with 40 times its own weight. That number is the team's own choice. The rules for this class give no number.
-- The battery mounts failed in draft 2: 399, far over 120. In draft 3 the same test gives 107.
+- The battery mounts failed in draft 2: 399, far over 120. Draft 3 fixed them, and now the same test gives 106.
 - Why two programs do not give the same number: they cut the frame into small pieces in different ways. If both say the same story, the result is easier to trust.
-- Honest note for experts: in the very sharp inside corners the ANSYS solid model shows single points up to 154, because the model has no rounded weld there. One to three millimetres away it is 70 to 91.
-- Buckling (thin tubes bending away): the lowest safety factor is 8.5. First natural frequency about 94 Hz.
+- Honest note for experts: in the very sharp inside corners the ANSYS solid model shows single points up to 176, because the model has no rounded weld there. One to three millimetres away it is below 120. In one more test (battery pushed sideways, frame held at its ends) Fusion shows one single point at 127 with the normal mesh. With a finer mesh that point is gone, and another single point shows 122. ANSYS gives 92 for this test.
+- The aluminium holder of the motor was tested on its own, in the team's own program: highest 127, limit 167 for bolted aluminium.
+- Buckling (thin tubes bending away): the lowest safety factor is 8.5. First natural frequency about 96 Hz.
 - In the "Strength" view the frame is coloured by how hard the steel is pushed. Blue means hardly at all. Then come green, yellow and orange. Red would be at the limit of 120. The black arrows show where the push comes from. The small ring marks the place with the highest number. The bending is drawn much bigger than it really is.
 - These are computer tests. The real frame still has to be built and tested.
 
@@ -60,10 +63,11 @@
 - Brakes: 180 mm discs inside the wheels. An emergency brake must work by itself: at least 10 m/s2, and it must react in less than 0.2 seconds.
 
 # MOTOR, CHAIN, BATTERY, POWER
-- One electric motor drives the two back wheels with a chain. In the plan: HPM3000B, 7.3 kg, up to 6 kW for a short time (about 8 horsepower). Motor controller in the plan: VEC200-48.
-- Chain gears 64 mm and 200 mm, so the wheels turn about 3 times slower than the motor (first guess). Steel chain guard, 2 mm thick and 52 mm wide.
+- One electric motor drives the two back wheels with a chain. The team picked the ME0909: a 48 volt motor with brushes, cooled by air, 10.9 kg, 175 mm wide and 160 mm long. It gives up to 7 kW for 30 seconds (about 9 horsepower) and about 4 kW all the time. The motor controller is an Alltrax SR-48300, 1.5 kg. Older drafts had a smaller motor.
+- The motor lies across the car behind the battery. Its front is bolted to a 10 mm aluminium plate that stands on two hollow aluminium beams (40 x 25 x 4 mm), with a thin sheet below. All of it is bolted together, not welded, because welding makes aluminium weaker.
+- Chain gears with 15 and 72 teeth, so the wheels turn 4.8 times slower than the motor (first guess). Steel chain guard, 2 mm thick and 40 mm wide.
 - Battery in the plan: 16 LFP cells in a row, 51.2 volts, about 2.56 kWh, about 22 kg, box 300 x 520 x 220 mm. It comes out from the top.
-- At full motor power the battery lasts about 25 minutes (2.56 kWh / 6 kW). Normal driving uses less. Not tested yet.
+- With the motor working hard all the time (4.3 kW) the battery lasts about 35 minutes. Normal driving uses less. Not tested yet.
 - Top speed and acceleration are not tested yet. Do not give a number.
 
 # HOW IT DRIVES ITSELF
