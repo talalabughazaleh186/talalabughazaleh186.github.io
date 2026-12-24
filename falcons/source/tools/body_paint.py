@@ -75,10 +75,10 @@ def livery(S, rough=0):
     both = lambda g: unary_union([g, mir(g)]).buffer(0)
     navy, red, blue = band(C0, None), band(C1, C0), band(C3, C2).difference(below(C1))
     out = [('shell', box(-2000, -big - 300, 3000, big + 300)), ('navy', both(navy)), ('red', both(red)), ('blue', both(blue))]
-    # team name on both sides, university below it
+    # team name on both sides, university below it (the rules want letters of at least 50 mm)
     w, _ = text('UBFALCONS', 'barlow-condensed-latin-800-normal.woff2', 82, 3.0); ub = unary_union([g for _, g in w[:2]]); fa = unary_union([g for _, g in w[2:]])
-    u, uw = text('University of Birmingham Dubai', 'barlow-condensed-latin-600-normal.woff2', 27, 1.2); un = unary_union([g for _, g in u])
-    for s in (1, -1): out += [('red', on_side(ub, 520, 407, s)), ('blue', on_side(fa, 520, 407, s)), ('shell', on_side(un, 520, 628, s))]
+    u, uw = text('University of Birmingham Dubai', 'barlow-condensed-latin-600-normal.woff2', 52, 1.6); un = unary_union([g for _, g in u])
+    for s in (1, -1): out += [('red', on_side(ub, 520, 407, s)), ('blue', on_side(fa, 520, 407, s)), ('shell', on_side(un, 778, 624, s))]
     # badge on the nose
     c = Point(0, 0); D = 150; k = D / 2 / 644; ring = lambda r: c.buffer(r * k, quad_segs=24); x = -478
     out += [('blue', on_top(ring(644), x)), ('shell', on_top(ring(609), x)), ('red', on_top(ring(571), x)), ('ink', on_top(ring(533), x)), ('shell', on_top(falcon(D), x))]
