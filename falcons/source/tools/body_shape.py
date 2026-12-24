@@ -6,9 +6,9 @@ from scipy.interpolate import PchipInterpolator, CubicSpline
 TIP, CAP = -690.0, 64.0                                             # front end of the nose, and the length that rounds it off
 X = [-690, -600, -500, -410, -342, -200, 50, 230, 500, 785, 1095, 1330, 1575, 1705]
 TAB = dict(
-    yl=[104, 135, 171, 204, 226, 268, 318, 346, 352, 353, 350, 331, 303, 288],           # half width at the bottom edge
-    yc=[114, 151, 192, 230, 254, 296, 350, 380, 391, 395, 388, 360, 330, 314],           # half width at the side line (the widest place)
-    yu=[86, 117, 153, 189, 214, 252, 306, 341, 346, 347, 344, 327, 299, 284],            # half width at the shoulder
+    yl=[104, 135, 171, 204, 227, 270, 322, 351, 355, 355, 352, 333, 308, 295],           # half width at the bottom edge
+    yc=[114, 151, 192, 230, 256, 298, 352, 383, 392, 395, 389, 362, 333, 318],           # half width at the side line (the widest place)
+    yu=[86, 117, 153, 189, 217, 254, 307, 342, 346, 347, 344, 327, 300, 286],            # half width at the shoulder
     zb=[104, 91, 76, 62, 55, 51.5, 51, 51, 51, 51, 51, 51, 52, 55],                       # bottom edge
     zc=[157, 160, 166, 173, 179, 188, 201, 210, 222, 233, 244, 251, 257, 260],            # side line
     zu=[204, 247, 293, 327, 347, 365, 389, 403, 404.5, 404.5, 404.5, 404, 392, 384],      # shoulder
